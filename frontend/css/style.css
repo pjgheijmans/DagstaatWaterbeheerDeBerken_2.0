@@ -511,6 +511,20 @@ td select {
     font-size: 14px;
 }
 
+/* Verberg de spinner-pijltjes van number-inputs: voor de waarden die hier worden
+   ingevoerd (meterstanden van 7 cijfers, pH, bezoekersaantallen) heeft stapsgewijs
+   omhoog/omlaag klikken geen zin, en de pijltjes aten ook invoerbreedte op. Gedrag
+   en validatie blijven gelijk — er wordt gewoon getypt. */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type='number'] {
+    -moz-appearance: textfield; /* Firefox */
+    appearance: textfield;
+}
+
 /* Permanent alleen-lezen velden (berekende/afgeleide waarden: Verbruik, bezoekers-
    tellingen, gebonden chloor) zijn altijd disabled/readonly in de DOM. Geef ze
    dezelfde 'leeg/uit'-look als de alleen-lezen modus en de gebonden-chloorvelden:
