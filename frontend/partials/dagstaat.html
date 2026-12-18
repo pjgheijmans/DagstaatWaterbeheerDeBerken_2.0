@@ -28,11 +28,11 @@
                         <div class="meet-grid">
                             <span class="meet-corner" style="grid-area:cnr;" aria-hidden="true"></span>
                             <span class="meet-col-kop" style="grid-area:kph;">pH</span>
-                            <span class="meet-col-kop" style="grid-area:kcl;">Chloor</span>
-                            <span class="meet-col-kop" style="grid-area:kte;">Temperatuur</span>
-                            <span class="meet-col-kop" style="grid-area:kfl;">Flow</span>
-                            <span class="meet-col-kop" style="grid-area:kin;">Filterdruk In</span>
-                            <span class="meet-col-kop" style="grid-area:kui;">Filterdruk Uit</span>
+                            <span class="meet-col-kop" style="grid-area:kcl;">Chloor (mg/l)</span>
+                            <span class="meet-col-kop" style="grid-area:kte;">Temperatuur (°C)</span>
+                            <span class="meet-col-kop" style="grid-area:kfl;">Flow (m³/h)</span>
+                            <span class="meet-col-kop" style="grid-area:kin;">Filterdruk In (bar)</span>
+                            <span class="meet-col-kop" style="grid-area:kui;">Filterdruk Uit (bar)</span>
                             <span class="meet-bad-kop" style="grid-area:bdp;">Diep</span>
                             <span class="meet-bad-kop" style="grid-area:bod;">Ondiep</span>
 
@@ -64,14 +64,14 @@
                          De inputs houden hun id's (kath-diep/kath-ondiep) zodat opslaan/
                          laden ongewijzigd blijft. -->
                     <div class="categorie-box" id="categorie-kathodische-bescherming">
-                        <h3>Kathodische bescherming (V)</h3>
+                        <h3>Kathodische bescherming</h3>
                         <div class="kath-grid">
                             <div class="kath-veld">
-                                <span class="kath-label">Links</span>
+                                <span class="kath-label">Links (V)</span>
                                 <input type="number" id="kath-links" step="0.01" data-param="kathodische_bescherming" oninput="valideerVeld(this, 'kathodische_bescherming')">
                             </div>
                             <div class="kath-veld">
-                                <span class="kath-label">Rechts</span>
+                                <span class="kath-label">Rechts (V)</span>
                                 <input type="number" id="kath-rechts" step="0.01" data-param="kathodische_bescherming" oninput="valideerVeld(this, 'kathodische_bescherming')">
                             </div>
                         </div>
@@ -81,24 +81,24 @@
                 <div id="subtab-verbruik-content" style="display: none;">
                     <div class="verbruik-groepen">
                     <div class="categorie-box" id="categorie-water">
-                        <h3>Water (m³)</h3>
+                        <h3>Water</h3>
                         <table class="categorie-tabel verbruik-tabel">
                             <thead>
                                 <tr><th></th><th>Stand</th><th>Verbruik</th></tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td><b>Diep</b></td>
+                                    <td><b>Diep (m³)</b></td>
                                     <td><input type="number" step="1" id="water-diep"   data-param="water_diep"   oninput="valideerVeld(this,'water_diep')"></td>
                                     <td><input type="text" id="water-diep-verbruik"   disabled></td>
                                 </tr>
                                 <tr>
-                                    <td><b>Ondiep</b></td>
+                                    <td><b>Ondiep (m³)</b></td>
                                     <td><input type="number" step="1" id="water-ondiep" data-param="water_ondiep" oninput="valideerVeld(this,'water_ondiep')"></td>
                                     <td><input type="text" id="water-ondiep-verbruik" disabled></td>
                                 </tr>
                                 <tr>
-                                    <td><b>Totaal</b></td>
+                                    <td><b>Totaal (m³)</b></td>
                                     <td><input type="number" step="1" id="water-totaal" data-param="water_totaal" oninput="valideerVeld(this,'water_totaal')"></td>
                                     <td><input type="text" id="water-totaal-verbruik" disabled></td>
                                 </tr>
@@ -114,17 +114,17 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td><b>Elektriciteit Nacht</b></td>
+                                    <td><b>Elektra Nacht (1.8.0) (kWh)</b></td>
                                     <td><input type="number" step="1" id="elektriciteit-nacht" data-param="elektriciteit_nacht" oninput="valideerVeld(this,'elektriciteit_nacht')"></td>
                                     <td><input type="text" id="elektriciteit-nacht-verbruik" disabled></td>
                                 </tr>
                                 <tr>
-                                    <td><b>Elektriciteit Dag</b></td>
+                                    <td><b>Elektra Dag (1.8.1) (kWh)</b></td>
                                     <td><input type="number" step="1" id="elektriciteit-dag" data-param="elektriciteit_dag" oninput="valideerVeld(this,'elektriciteit_dag')"></td>
                                     <td><input type="text" id="elektriciteit-dag-verbruik" disabled></td>
                                 </tr>
                                 <tr>
-                                    <td><b>Gas</b></td>
+                                    <td><b>Gas (m³)</b></td>
                                     <td><input type="number" step="1" id="gas" data-param="gas" oninput="valideerVeld(this,'gas')"></td>
                                     <td><input type="text" id="gas-verbruik" disabled></td>
                                 </tr>
@@ -140,17 +140,17 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td><b>Flocculant</b></td>
+                                    <td><b>Flocculant (L)</b></td>
                                     <td><input type="number" step="1" id="Flocculant" oninput="valideerVeld(this, null)"></td>
                                     <td><input type="text" id="Flocculant-verbruik" disabled></td>
                                 </tr>
                                 <tr>
-                                    <td><b>Chloor</b></td>
+                                    <td><b>Chloor (L)</b></td>
                                     <td><input type="number" step="1" id="chemicalien-chloor" oninput="valideerVeld(this, null)"></td>
                                     <td><input type="text" id="chemicalien-chloor-verbruik" disabled></td>
                                 </tr>
                                 <tr>
-                                    <td><b>Zwavelzuur</b></td>
+                                    <td><b>Zwavelzuur (L)</b></td>
                                     <td><input type="number" step="1" id="chemicalien-zwavelzuur" oninput="valideerVeld(this, null)"></td>
                                     <td><input type="text" id="chemicalien-zwavelzuur-verbruik" disabled></td>
                                 </tr>
@@ -221,7 +221,7 @@
                         <h3>Opname meetwaarden</h3>
                         <table class="categorie-tabel">
                             <thead>
-                                <tr><th>Parameter</th><th>Waarde</th></tr>
+                                <tr><th></th><th>Waarde</th></tr>
                             </thead>
                             <tbody>
                                 <tr>
@@ -229,15 +229,15 @@
                                     <td><input type="number" id="peuterbad-ph" step="0.01" data-param="ph_waarde" oninput="valideerVeld(this,'ph_waarde')"></td>
                                 </tr>
                                 <tr>
-                                    <td>Chloor</td>
+                                    <td>Chloor (mg/l)</td>
                                     <td><input type="number" id="peuterbad-chloor" step="0.01" data-param="chloor_waarde" oninput="valideerVeld(this,'chloor_waarde')"></td>
                                 </tr>
                                 <tr>
-                                    <td>Filterdruk</td>
+                                    <td>Filterdruk (bar)</td>
                                     <td><input type="number" id="peuterbad-filterdruk" step="0.01" data-param="filter_druk_peuterbad" oninput="valideerVeld(this,'filter_druk_peuterbad')"></td>
                                 </tr>
                                 <tr>
-                                    <td>Flow</td>
+                                    <td>Flow (m³/h)</td>
                                     <td><input type="number" step="1" id="peuterbad-flow" data-param="flow_peuterbad" oninput="valideerVeld(this,'flow_peuterbad')"></td>
                                 </tr>
                                 <!-- Alleen zichtbaar bij een gebonden-chloor-actie voor Peuterbad
@@ -260,12 +260,12 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td><b>Chloor</b></td>
+                                    <td><b>Chloor (L)</b></td>
                                     <td><input type="number" step="1" id="peuterbad-chemicalien-chloor" oninput="valideerVeld(this, null)"></td>
                                     <td><input type="text" id="peuterbad-chemicalien-chloor-verbruik" disabled></td>
                                 </tr>
                                 <tr>
-                                    <td><b>Zwavelzuur</b></td>
+                                    <td><b>Zwavelzuur (L)</b></td>
                                     <td><input type="number" step="1" id="peuterbad-chemicalien-zwavelzuur" oninput="valideerVeld(this, null)"></td>
                                     <td><input type="text" id="peuterbad-chemicalien-zwavelzuur-verbruik" disabled></td>
                                 </tr>

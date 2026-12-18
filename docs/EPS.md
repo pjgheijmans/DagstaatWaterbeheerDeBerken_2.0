@@ -697,7 +697,7 @@ input.
 
 | Field                  | Definition                      | Unit | Decimals | Default min – max | Notes                                 |
 | ---------------------- | ------------------------------- | ---- | -------- | ----------------- | ------------------------------------- |
-| Flocculant              | Flocculant stock/dosing         | —    | 0        | n/a               | threshold `actie_Flocculant_min` = 10  |
+| Flocculant              | Flocculant stock/dosing         | L    | 0        | n/a               | threshold `actie_Flocculant_min` = 10  |
 | Water Diep             | Water meter reading, deep       | m³   | 0        | 0 – 99999         | `water_diep` (cumulative meter)       |
 | Water Ondiep           | Water meter reading, shallow    | m³   | 0        | 0 – 99999         | `water_ondiep`                        |
 | Water Totaal           | Water meter reading, total      | m³   | 0        | 0 – 99999         | `water_totaal`                        |
@@ -712,8 +712,8 @@ input.
 | Field                  | Definition                   | Unit | Decimals | Default min – max | Notes                                          |
 | ---------------------- | ---------------------------- | ---- | -------- | ----------------- | ---------------------------------------------- |
 | Water                  | Water meter reading, toddler | m³   | 0        | 0 – 99999         | `water_peuterbad`                              |
-| Chemicaliën Chloor     | Chlorine vessel level        | —    | 0        | n/a               | threshold `actie_chloor_peuterbad_min` = 10    |
-| Chemicaliën Zwavelzuur | Sulphuric-acid vessel level  | —    | 0        | n/a               | threshold `actie_zwavelzuur_peuterbad_min` = 5 |
+| Chemicaliën Chloor     | Chlorine vessel level        | L    | 0        | n/a               | threshold `actie_chloor_peuterbad_min` = 10    |
+| Chemicaliën Zwavelzuur | Sulphuric-acid vessel level  | L    | 0        | n/a               | threshold `actie_zwavelzuur_peuterbad_min` = 5 |
 
 ### A.5 Waterbeheer — Verwarmingssysteem (checkboxes)
 
