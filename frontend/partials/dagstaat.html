@@ -33,7 +33,6 @@
                             <span class="meet-col-kop" style="grid-area:kfl;">Flow</span>
                             <span class="meet-col-kop" style="grid-area:kin;">Filterdruk In</span>
                             <span class="meet-col-kop" style="grid-area:kui;">Filterdruk Uit</span>
-                            <span class="meet-col-kop" style="grid-area:kkb;">Kath. bescherming</span>
                             <span class="meet-bad-kop" style="grid-area:bdp;">Diep</span>
                             <span class="meet-bad-kop" style="grid-area:bod;">Ondiep</span>
 
@@ -49,8 +48,6 @@
                             <div class="meet-cel" style="grid-area:ino;"><input type="number" id="filter-in-ondiep" step="0.01" data-param="filter_druk_in" oninput="valideerVeld(this, 'filter_druk_in')"></div>
                             <div class="meet-cel" style="grid-area:uid;"><input type="number" id="filter-uit-diep" step="0.01" data-param="filter_druk_uit" oninput="valideerVeld(this, 'filter_druk_uit')"></div>
                             <div class="meet-cel" style="grid-area:uio;"><input type="number" id="filter-uit-ondiep" step="0.01" data-param="filter_druk_uit" oninput="valideerVeld(this, 'filter_druk_uit')"></div>
-                            <div class="meet-cel" style="grid-area:kbd;"><input type="number" id="kath-diep" step="0.01" data-param="kathodische_bescherming" oninput="valideerVeld(this, 'kathodische_bescherming')"></div>
-                            <div class="meet-cel" style="grid-area:kbo;"><input type="number" id="kath-ondiep" step="0.01" data-param="kathodische_bescherming" oninput="valideerVeld(this, 'kathodische_bescherming')"></div>
                         </div>
 
                         <!-- Alleen zichtbaar bij een openstaande/afgehandelde gebonden-chloor-actie
@@ -59,6 +56,24 @@
                             <span class="meet-gebonden-label">Gebonden chloor (dagmax)</span>
                             <span class="meet-gebonden-veld"><span class="meet-gebonden-bad">Diep</span><input type="text" id="gebonden-chloor-diep" disabled></span>
                             <span class="meet-gebonden-veld"><span class="meet-gebonden-bad">Ondiep</span><input type="text" id="gebonden-chloor-ondiep" disabled></span>
+                        </div>
+                    </div>
+
+                    <!-- Kathodische bescherming hoort volledig bij het Diepe bad: twee
+                         meetpunten (Links/Rechts), daarom los van de Diep/Ondiep-grid.
+                         De inputs houden hun id's (kath-diep/kath-ondiep) zodat opslaan/
+                         laden ongewijzigd blijft. -->
+                    <div class="categorie-box" id="categorie-kathodische-bescherming">
+                        <h3>Kathodische bescherming (V)</h3>
+                        <div class="kath-grid">
+                            <div class="kath-veld">
+                                <span class="kath-label">Links</span>
+                                <input type="number" id="kath-links" step="0.01" data-param="kathodische_bescherming" oninput="valideerVeld(this, 'kathodische_bescherming')">
+                            </div>
+                            <div class="kath-veld">
+                                <span class="kath-label">Rechts</span>
+                                <input type="number" id="kath-rechts" step="0.01" data-param="kathodische_bescherming" oninput="valideerVeld(this, 'kathodische_bescherming')">
+                            </div>
                         </div>
                     </div>
                 </div>

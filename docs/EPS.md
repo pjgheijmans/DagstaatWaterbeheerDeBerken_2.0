@@ -1,10 +1,10 @@
 # Element Performance Specification (EPS)
 
-**Document ID:** EPS-DDZ-0.8
+**Document ID:** EPS-DDZ-0.9
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.8
+**Version:** 0.9
 **Status:** DRAFT
-**Date:** 2026-07-25
+**Date:** 2026-12-18
 **Author:** P. Heijmans
 **Approver:**
 
@@ -30,6 +30,7 @@
 | 0.6     | 2026-06-28 | P. Heijmans | **Backend ported from Node/Express/TypeScript to PHP 8.0 (Slim 4 + PHP-DI)** so the app runs on shared Apache + MySQL hosting (the host offers no Node). The HTTP API, JSON shapes, data model and frontend are unchanged — requirements are unaffected; only the implementation/deployment statements change. Password hashing is now bcrypt; sessions use native PHP `$_SESSION` (no `SESSION_SECRET`); CI added (PHPUnit backend + Jest/ESLint frontend). Updated §2.3, §5.1/5.3, §6.1, §7.2/7.3, §8.1, §9 R-002/R-003 and Appendix A accordingly |
 | 0.7     | 2026-07-04 | P. Heijmans | Read-only presentation reworked (GEN-007/AUTH-003): fields in read-only mode are set truly `readonly`/`disabled` and rendered "boxed see-through" (border kept, page shows through); the standalone "Alleen-lezen" banner is removed and the persistent "Laatst gewijzigd door … om …" line is replaced by a popup shown on a 409 concurrent-edit conflict (§3.11). The derived combined-chlorine day-max (gebonden chloor) is now surfaced on the Waterbeheer Meetwaarden/Peuterbad pages **only when its `filter_spoelen_gebonden` action is active** for that bath, otherwise hidden (§3.11, §3.5). |
 | 0.8     | 2026-07-25 | P. Heijmans | Dev-container port corrected to **8888** (§5.3; the 8080 bind was reserved by Windows/WinNAT). GEN-002 hardened: date navigation never allows a future date and disables Vorige/Volgende Dag at either bound, enforced on both client and server. No other requirement changes; the Peuterbad subtab merge and readonly-CSS unification are presentation-only and recorded in the EDS (→ 0.7). |
+| 0.9     | 2026-12-18 | P. Heijmans | WB-001 refined: cathodic protection (kathodische bescherming) belongs wholly to the Diep pool and is measured at two points, **Links** and **Rechts**, instead of one value per bath. Appendix A and the glossary updated accordingly; the data-model/UI realisation (own column pair on the Diep record, own UI block) is recorded in the EDS (→ 0.8). |
 
 ---
 
@@ -95,7 +96,7 @@ requirements are realised is recorded in the companion EDS-DDZ.
 | Spoelen / Spoelbeurt    | (Filter) backwash / backwash cycle                                                               |
 | Gebonden chloor         | Combined chlorine = total chlorine − free chlorine                                               |
 | Flocculant               | Flocculant dosing agent                                                                          |
-| Kathodische bescherming | Cathodic protection — a Diep/Ondiep measured value (default limit 0.2–2.5)                       |
+| Kathodische bescherming | Cathodic protection — measured on the Diep pool at two points, Links and Rechts (default limit 0.2–2.5) |
 | Dienst                  | The water-management duty pair on a given day (two persons)                                      |
 | Actie-tekst / sjabloon  | Editable text template for a generated action (with `{bad}`/`{drempel}`/`{waarde}` placeholders) |
 | Limiet                  | A configured min/max or threshold value                                                          |
@@ -235,7 +236,7 @@ Actor: Waterbeheerder (and Administrator).
 
 | ID     | Requirement                                                                                                                                                                       | Priority | Impl. |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----- |
-| WB-001 | Record daily measurements for Diep and Ondiep: pH, chlorine, temperature, flow, filter pressure in/out, cathodic protection (kathodische bescherming).                            | Must     | Yes   |
+| WB-001 | Record daily measurements for Diep and Ondiep: pH, chlorine, temperature, flow, filter pressure in/out. Cathodic protection (kathodische bescherming) is measured on the Diep pool at two points, Links and Rechts. | Must     | Yes   |
 | WB-002 | Record daily measurements for Peuterbad: pH, chlorine, filter pressure, flow.                                                                                                     | Must     | Yes   |
 | WB-003 | Record daily consumption for Diep/Ondiep: water (deep/shallow/total), electricity (night/day), gas, flocculant, chemicals (chlorine/sulphuric acid).                              | Must     | Yes   |
 | WB-004 | Record daily consumption for Peuterbad: water and chemicals (chlorine/sulphuric acid).                                                                                            | Must     | Yes   |
@@ -677,7 +678,7 @@ previously implicit in the schema and limit defaults.
 | Flow (Ondiep)           | Circulation flow, shallow pool | m³/h | 0        | 50 – 120          | `flow_ondiep`             |
 | Filterdruk In           | Pressure before the filter     | bar  | 2        | 0.20 – 1.50       | `filter_druk_in`          |
 | Filterdruk Uit          | Pressure after the filter      | bar  | 2        | 0.20 – 1.50       | `filter_druk_uit`         |
-| Kathodische bescherming | Cathodic-protection voltage    | V    | 2        | 0.20 – 2.50       | `kathodische_bescherming` |
+| Kathodische bescherming (Links/Rechts) | Cathodic-protection voltage — two measuring points, both on the Diep pool | V | 2 | 0.20 – 2.50 | shared limit `kathodische_bescherming`; stored on the Diep record as `kathodische_bescherming_links` / `kathodische_bescherming_rechts` |
 
 ### A.2 Waterbeheer — Meetwaarden Peuterbad
 

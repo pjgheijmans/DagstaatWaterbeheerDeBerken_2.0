@@ -187,10 +187,9 @@ describe('OpslaanModule.meetwaardenOnvolledig (Diep/Ondiep)', () => {
         flow: 200,
         filter_druk_in: 0.5,
         filter_druk_uit: 0.4,
-        kathodische_bescherming: 0.8,
     };
 
-    it('volledig als alle zeven meetvelden zijn ingevuld', () => {
+    it('volledig als alle zes per-bad meetvelden zijn ingevuld', () => {
         expect(OpslaanModule.meetwaardenOnvolledig(volledig)).toBe(false);
     });
 
@@ -199,7 +198,6 @@ describe('OpslaanModule.meetwaardenOnvolledig (Diep/Ondiep)', () => {
             OpslaanModule.meetwaardenOnvolledig({
                 ...volledig,
                 filter_druk_in: 0,
-                kathodische_bescherming: 0,
             }),
         ).toBe(false);
     });
@@ -215,18 +213,22 @@ describe('OpslaanModule.meetwaardenOnvolledig (Diep/Ondiep)', () => {
                 flow: null,
                 filter_druk_in: null,
                 filter_druk_uit: null,
-                kathodische_bescherming: null,
             }),
         ).toBe(true);
 
-        for (const veld of [
-            'temperatuur',
-            'flow',
-            'filter_druk_in',
-            'filter_druk_uit',
-            'kathodische_bescherming',
-        ]) {
+        for (const veld of ['temperatuur', 'flow', 'filter_druk_in', 'filter_druk_uit']) {
             expect(OpslaanModule.meetwaardenOnvolledig({ ...volledig, [veld]: null })).toBe(true);
         }
+    });
+
+    it('kathodische bescherming is los: onvolledig tot Links én Rechts ingevuld zijn', () => {
+        // Kathodische bescherming telt niet meer per bad mee in meetwaardenOnvolledig,
+        // maar via de aparte Links/Rechts-controle.
+        expect(OpslaanModule.meetwaardenOnvolledig({ ...volledig })).toBe(false);
+        expect(OpslaanModule.kathodischeOnvolledig(0.8, 0.9)).toBe(false);
+        expect(OpslaanModule.kathodischeOnvolledig(0, 0)).toBe(false); // 0 telt als ingevuld
+        expect(OpslaanModule.kathodischeOnvolledig(null, 0.9)).toBe(true);
+        expect(OpslaanModule.kathodischeOnvolledig(0.8, null)).toBe(true);
+        expect(OpslaanModule.kathodischeOnvolledig(null, null)).toBe(true);
     });
 });

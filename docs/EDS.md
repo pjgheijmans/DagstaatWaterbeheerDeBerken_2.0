@@ -1,13 +1,13 @@
 # Element Design Specification (EDS)
 
-**Document ID:** EDS-DDZ-0.7
+**Document ID:** EDS-DDZ-0.8
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.7
+**Version:** 0.8
 **Status:** DRAFT
-**Date:** 2026-07-25
+**Date:** 2026-12-18
 **Author:** P. Heijmans
 **Approver:**
-**Parent EPS:** EPS-DDZ-0.8
+**Parent EPS:** EPS-DDZ-0.9
 
 > This EDS records _how_ the application is designed to satisfy the requirements in
 > EPS-DDZ-0.8. It is descriptive of the current implementation (not aspirational):
@@ -28,6 +28,7 @@
 | 0.5     | 2026-06-28 | P. Heijmans | **Backend re-platformed from Node/Express/TypeScript to PHP 8.0 (Slim 4 + PHP-DI)** for shared Apache/MySQL hosting (DD-022). Re-described the server-side design throughout: Slim+PSR-15 middleware, PHP-DI container wiring (`config/dependencies.php`/`routes.php`), PDO-per-request (DD-012), native `$_SESSION` via `SessionMiddleware` (DD-005/017), `JsonErrorHandler`+`AppError` (DD-008), `Validator` instead of Zod (DD-007), bcrypt instead of scrypt (DD-018), `bin/init-db.php` for schema bootstrap (DD-006). Updated §1.3, §2, §3, §5, §7, §8 (8080; CI now exists), §9 (PHPUnit; tooling) and §10/§11. Frontend, data model and HTTP API unchanged; parent EPS → 0.6 |
 | 0.6     | 2026-07-04 | P. Heijmans | Read-only UI reworked: `AuthModule.actualiseerLeesmodus` now sets fields truly `readonly`/`disabled` (computed fields untouched) and the CSS gives a "boxed see-through" look (border kept, transparent fill); the standalone leesmodus-banner is removed and the "Laatst gewijzigd" line replaced by a conflict popup (`behandelConflict` → reload + `ui.meld` from `_recentsteWijziging`, DD-020). The derived gebonden-chloor day-max fields on the Waterbeheer meetwaarden pages are hidden by default and shown only when a `filter_spoelen_gebonden` action exists for the bath (`MetingenModule._toonGebondenChloorVelden`). Updated §5.5.3/§5.5.4 (popup i.p.v. toast; geen last-edited-tekst meer), §6.2; parent EPS → 0.7 |
 | 0.7     | 2026-07-25 | P. Heijmans | Dev-container port corrected to **8888** throughout (§8.1; the 8080 bind was reserved by Windows/WinNAT). Datumkiezer `min`/`max` bound to the season window and today, Vorige/Volgende Dag disabled at the bounds, date change no longer queues an autosave; `Validator` mirrors the future-date bound server-side (§7.4; parent EPS GEN-002; detail moved to `architecture/frontend.md`'s `NavModule` entry). Peuterbad's Meetwaarden and Verbruik subtabs were merged into one "Meetwaarden en Verbruik" subtab (measurements left, consumption stacked right); §4.3 updated. The "boxed see-through" readonly look now applies uniformly to all permanently-disabled fields, not only the active leesmodus section (§6.2). Added §9.4 documenting the opt-in Xdebug/`tracer.js` function-tracing dev aids. **Restructured §6/§7** to stop restating the module tables, directory trees, DI/class/ER diagrams already in `docs/architecture/*.md` — those sections now link out and keep only decision rationale (`DD-…`) and EPS traceability, per the EPS/EDS-vs-architecture split agreed with the author; moved the DB key/uniqueness list to `architecture/database.md`. Parent EPS → 0.8 |
+| 0.8     | 2026-12-18 | P. Heijmans | Kathodische bescherming re-modelled to belong wholly to the Diep pool with two measuring points (Links/Rechts): the single per-bath `kathodische_bescherming` column on `metingen_diep_ondiep` is replaced by `kathodische_bescherming_links` + `kathodische_bescherming_rechts` (written only on the Diep record; Ondiep stays `NULL`), carried through the meting select/upsert, the trend + database-export queries, and the frontend save/load, completeness check (own Links/Rechts rule, no longer per-bath) and trend chart. UI: pulled out of the Diep/Ondiep grid into its own "Kathodische bescherming" block below it (§4.3). The number-input spinners are hidden app-wide and the measurement inputs kept compact. App version now read from `backend/composer.json` (shipped to the host) instead of the un-deployed `package.json`. `init.sql` gains idempotent `ALTER`s for the column split; `architecture/database.md` ER diagram updated. Parent EPS → 0.9 |
 
 ---
 
@@ -360,9 +361,12 @@ Tabs: Meetwaarden · Verbruik · Verwarmingssysteem · Bezoekers · Taken; plus 
 page-level tabs Diep/Ondiep · Peuterbad · Logboek. A compact **"Dienst vandaag"**
 chip under the date selector records the two-person duty (WB-009).
 
-- **Meetwaarden:** per bath (Diep, Ondiep) pH, chloor, temp, flow, filterdruk in/out,
-  kathodische bescherming (responsive grid: parameters as rows on mobile, transposed
-  to columns ≥900px).
+- **Meetwaarden:** per bath (Diep, Ondiep) pH, chloor, temp, flow, filterdruk in/out
+  (responsive grid: parameters as rows on mobile, transposed to columns ≥900px).
+  **Kathodische bescherming** sits in its own block below the grid: it belongs wholly
+  to the Diep pool and has two measuring points, **Links** and **Rechts**, stored on
+  the Diep record as `kathodische_bescherming_links` / `_rechts` (the Ondiep record
+  keeps them `NULL`).
 - **Gebonden chloor (dagmax):** a read-only, coordinator-derived combined-chlorine
   day-max per bath. It exists only to carry the `filter_spoelen_gebonden` action's
   `⚠`/`✓` marker, so `MetingenModule._toonGebondenChloorVelden` (called from

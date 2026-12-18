@@ -41,15 +41,17 @@ function maakApp() {
 /** Bouw het Diep/Ondiep meetwaarden-formulier; alleen meegegeven velden krijgen een waarde. */
 function zetMeetwaardenFormulier(velden: Record<string, string>) {
     const baden = ['diep', 'ondiep'];
-    const velis = ['ph', 'chloor', 'temp', 'flow', 'filter-in', 'filter-uit', 'kath'];
-    const inputs = baden.flatMap((b) => velis.map((v) => `<input id="${v}-${b}">`)).join('');
-    document.body.innerHTML = `<input id="centraleDatum" value="2026-07-15">${inputs}`;
+    const velis = ['ph', 'chloor', 'temp', 'flow', 'filter-in', 'filter-uit'];
+    const perBad = baden.flatMap((b) => velis.map((v) => `<input id="${v}-${b}">`)).join('');
+    // Kathodische bescherming hoort bij het Diepe bad (Links/Rechts), niet per bad.
+    const kath = '<input id="kath-links"><input id="kath-rechts">';
+    document.body.innerHTML = `<input id="centraleDatum" value="2026-07-15">${perBad}${kath}`;
     for (const [id, val] of Object.entries(velden)) {
         (document.getElementById(id) as HTMLInputElement).value = val;
     }
 }
 
-/** Alle zeven velden van één bad ingevuld. */
+/** Alle zes per-bad velden van één bad ingevuld. */
 function volledigBad(bad: string): Record<string, string> {
     return {
         [`ph-${bad}`]: '7.2',
@@ -58,9 +60,11 @@ function volledigBad(bad: string): Record<string, string> {
         [`flow-${bad}`]: '200',
         [`filter-in-${bad}`]: '0.5',
         [`filter-uit-${bad}`]: '0.4',
-        [`kath-${bad}`]: '0.8',
     };
 }
+
+/** Kathodische bescherming (Links/Rechts) ingevuld. */
+const volledigeKathodische = { 'kath-links': '0.8', 'kath-rechts': '0.9' };
 
 describe('Grote baden — autosave waarschuwt niet meer over onvolledige velden', () => {
     it('alleen pH + chloor ingevuld → status "saved" (geen "warning" meer)', async () => {
@@ -81,7 +85,11 @@ describe('Grote baden — autosave waarschuwt niet meer over onvolledige velden'
     });
 
     it('alle velden van beide baden ingevuld → status "saved"', async () => {
-        zetMeetwaardenFormulier({ ...volledigBad('diep'), ...volledigBad('ondiep') });
+        zetMeetwaardenFormulier({
+            ...volledigBad('diep'),
+            ...volledigBad('ondiep'),
+            ...volledigeKathodische,
+        });
         const app = maakApp();
 
         await new OpslaanModule(app).verwerkCentraleOpslaan(true);

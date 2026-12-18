@@ -458,7 +458,7 @@ class MetingenModule {
     _groteBadenOnvolledigUitDom() {
         const api = this.app.api;
         const tekst = (id) => document.getElementById(id)?.value || null;
-        const meet = ['diep', 'ondiep'].some((lb) =>
+        const badenOnvolledig = ['diep', 'ondiep'].some((lb) =>
             OpslaanModule.meetwaardenOnvolledig({
                 ph_waarde: api.parseNumberValue(`ph-${lb}`),
                 chloor_waarde: api.parseNumberValue(`chloor-${lb}`),
@@ -466,9 +466,14 @@ class MetingenModule {
                 flow: api.parseNumberValue(`flow-${lb}`),
                 filter_druk_in: api.parseNumberValue(`filter-in-${lb}`),
                 filter_druk_uit: api.parseNumberValue(`filter-uit-${lb}`),
-                kathodische_bescherming: api.parseNumberValue(`kath-${lb}`),
             }),
         );
+        // Kathodische bescherming hoort bij het Diepe bad: Links én Rechts.
+        const kathOnvolledig = OpslaanModule.kathodischeOnvolledig(
+            api.parseNumberValue('kath-links'),
+            api.parseNumberValue('kath-rechts'),
+        );
+        const meet = badenOnvolledig || kathOnvolledig;
         const verbruik = VerbruikModule.verbruikOnvolledig({
             water_diep: api.parseNumberValue('water-diep'),
             water_ondiep: api.parseNumberValue('water-ondiep'),
@@ -487,7 +492,7 @@ class MetingenModule {
     _groteBadenOnvolledigUitData() {
         const L = MetingenModule._leeg;
         const rijen = Array.isArray(this.app.state.gecachteData) ? this.app.state.gecachteData : [];
-        const meet = ['Diep', 'Ondiep'].some((bad) => {
+        const badenOnvolledig = ['Diep', 'Ondiep'].some((bad) => {
             const r = rijen.find((m) => m.bad_naam === bad) || {};
             return OpslaanModule.meetwaardenOnvolledig({
                 ph_waarde: L(r.ph_waarde),
@@ -496,9 +501,15 @@ class MetingenModule {
                 flow: L(r.flow),
                 filter_druk_in: L(r.filter_druk_in),
                 filter_druk_uit: L(r.filter_druk_uit),
-                kathodische_bescherming: L(r.kathodische_bescherming),
             });
         });
+        // Kathodische bescherming staat op de Diep-rij (Links/Rechts).
+        const diepRij = rijen.find((m) => m.bad_naam === 'Diep') || {};
+        const kathOnvolledig = OpslaanModule.kathodischeOnvolledig(
+            L(diepRij.kathodische_bescherming_links),
+            L(diepRij.kathodische_bescherming_rechts),
+        );
+        const meet = badenOnvolledig || kathOnvolledig;
         const v = this.app.state.gecachteVerbruik || {};
         const verbruik = VerbruikModule.verbruikOnvolledig({
             water_diep: L(v.water_diep),
@@ -619,12 +630,13 @@ class MetingenModule {
             });
 
             ['diep', 'ondiep'].forEach((b) => {
-                ['ph', 'chloor', 'temp', 'flow'].forEach((f) => {
+                ['ph', 'chloor', 'temp', 'flow', 'filter-in', 'filter-uit'].forEach((f) => {
                     document.getElementById(`${f}-${b}`).value = '';
                 });
-                ['filter-in', 'filter-uit', 'kath'].forEach((f) => {
-                    document.getElementById(`${f}-${b}`).value = '';
-                });
+            });
+            // Kathodische bescherming (Links/Rechts) hoort bij het Diepe bad, niet per bad.
+            ['kath-links', 'kath-rechts'].forEach((id) => {
+                document.getElementById(id).value = '';
             });
             ['Diep', 'Ondiep'].forEach((bad) => {
                 const meting = Array.isArray(data) ? data.find((m) => m.bad_naam === bad) : null;
@@ -635,8 +647,11 @@ class MetingenModule {
                 ui.zetInputValue(`flow-${lb}`, meting?.flow ?? '');
                 ui.zetInputValue(`filter-in-${lb}`, meting?.filter_druk_in ?? '');
                 ui.zetInputValue(`filter-uit-${lb}`, meting?.filter_druk_uit ?? '');
-                ui.zetInputValue(`kath-${lb}`, meting?.kathodische_bescherming ?? '');
             });
+            // Links/Rechts komen van de Diep-rij.
+            const diepMeting = Array.isArray(data) ? data.find((m) => m.bad_naam === 'Diep') : null;
+            ui.zetInputValue('kath-links', diepMeting?.kathodische_bescherming_links ?? '');
+            ui.zetInputValue('kath-rechts', diepMeting?.kathodische_bescherming_rechts ?? '');
             // De Verbruik-standen worden door laadMetingen geladen (zodat ook de
             // volledigheids-markering klopt); hier niet nogmaals laden.
             return;

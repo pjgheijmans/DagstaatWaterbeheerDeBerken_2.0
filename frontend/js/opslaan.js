@@ -8,11 +8,12 @@ class OpslaanModule {
     }
 
     /**
-     * Bepaal of een grote-baden meetwaarden-opslag (Diep/Ondiep) onvolledig is.
-     * Pure functie: álle meetvelden van de pagina tellen mee — pH, chloor,
-     * temperatuur, flow, beide filterdrukken en kathodische bescherming.
+     * Bepaal of de per-bad meetvelden (Diep óf Ondiep) onvolledig zijn.
+     * Pure functie: pH, chloor, temperatuur, flow en beide filterdrukken tellen mee.
+     * Kathodische bescherming hoort NIET bij een bad maar bij het Diepe bad als geheel
+     * (Links/Rechts) en wordt los gecontroleerd — zie kathodischeOnvolledig().
      * Een waarde is "leeg" als ze null is (0 telt als ingevuld).
-     * @param {{ph_waarde:?number, chloor_waarde:?number, temperatuur:?number, flow:?number, filter_druk_in:?number, filter_druk_uit:?number, kathodische_bescherming:?number}} payload
+     * @param {{ph_waarde:?number, chloor_waarde:?number, temperatuur:?number, flow:?number, filter_druk_in:?number, filter_druk_uit:?number}} payload
      * @returns {boolean}
      */
     static meetwaardenOnvolledig(payload) {
@@ -23,8 +24,18 @@ class OpslaanModule {
             payload.flow,
             payload.filter_druk_in,
             payload.filter_druk_uit,
-            payload.kathodische_bescherming,
         ].some((v) => v == null);
+    }
+
+    /**
+     * Kathodische bescherming is onvolledig zolang niet beide meetpunten (Links én
+     * Rechts) ingevuld zijn. Beide horen bij het Diepe bad. 0 telt als ingevuld.
+     * @param {?number} links
+     * @param {?number} rechts
+     * @returns {boolean}
+     */
+    static kathodischeOnvolledig(links, rechts) {
+        return links == null || rechts == null;
     }
 
     /**
@@ -254,9 +265,14 @@ class OpslaanModule {
                     flow: api.parseNumberValue(`flow-${lb}`),
                     filter_druk_in: api.parseNumberValue(`filter-in-${lb}`),
                     filter_druk_uit: api.parseNumberValue(`filter-uit-${lb}`),
-                    kathodische_bescherming: api.parseNumberValue(`kath-${lb}`),
                     versie: this.app.state.versies[`meting:${bad}`]?.versie ?? null,
                 };
+                // Kathodische bescherming (Links/Rechts) hoort bij het Diepe bad en
+                // gaat dus alleen op de Diep-rij mee; de Ondiep-rij laat ze leeg.
+                if (bad === 'Diep') {
+                    payload.kathodische_bescherming_links = api.parseNumberValue('kath-links');
+                    payload.kathodische_bescherming_rechts = api.parseNumberValue('kath-rechts');
+                }
                 payload.filter_druk = payload.filter_druk_in ?? payload.filter_druk_uit ?? 0;
                 try {
                     const res = await api.call('/api/metingen', {
