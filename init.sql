@@ -27,7 +27,10 @@ CREATE TABLE IF NOT EXISTS metingen_coordinatoren (
     chloor_totaal DECIMAL(4,2) NULL,
     chloor_gebonden DECIMAL(4,2) NULL,
     watertemperatuur DECIMAL(3,1) NULL,
-    helderheid VARCHAR(20) NULL,
+    -- Doorzicht: de wettelijke eis is dat de bodem zichtbaar is (ja/nee), i.p.v. een
+    -- helder/troebel-label. 1 = bodem zichtbaar, 0 = niet zichtbaar (alleen Diep/Ondiep;
+    -- Peuterbad gebruikt bad_gebruikt).
+    bodem_zichtbaar TINYINT(1) NULL,
     bad_gebruikt TINYINT(1) NULL,
     FOREIGN KEY (bad_id) REFERENCES baden(id),
     UNIQUE KEY unieke_meting_coord (bad_id, datum, tijdstip)

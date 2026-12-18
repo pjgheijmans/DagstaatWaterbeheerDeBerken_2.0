@@ -1,8 +1,8 @@
 # Element Performance Specification (EPS)
 
-**Document ID:** EPS-DDZ-0.12
+**Document ID:** EPS-DDZ-0.13
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.12
+**Version:** 0.13
 **Status:** DRAFT
 **Date:** 2026-12-18
 **Author:** P. Heijmans
@@ -34,6 +34,7 @@
 | 0.10    | 2026-12-18 | P. Heijmans | Added **ADM-005**: a Database Beheer test aid that generates realistic sample data (measurements, consumption, coordinator readings) for every day in today − 1 month … today + 1 month, with the range fixed server-side and existing days upserted. Design/endpoint recorded in the EDS (→ 0.9). |
 | 0.11    | 2026-12-18 | P. Heijmans | Default limit tweaks (`LimietenRepository` seed + Appendix A): pH lower limit 6.80 → **7.00**; `chloor_waarde` upper limit 1.50 → **5.00**; gebonden-chloor action threshold (`actie_gebonden_chloor_max`) 1.00 → **0.60**; `chloor_vrij` (coordinator free chlorine) aligned with `chloor_waarde` at 0.50 – **5.00**; `chloor_totaal` upper limit 3.50 → **5.60** (= free 5.0 + combined 0.6). Affects new installs and "Maak nieuwe database"; existing stored limits are unchanged. |
 | 0.12    | 2026-12-18 | P. Heijmans | Follow-up on 0.11: the coordinator combined-chlorine **measurement** limit `chloor_gebonden` upper bound 3.50 → **0.60**, aligning it with the gebonden-chloor requirement (≤ 0.6). The stored limits in the running database were updated to match the new 0.11/0.12 defaults. |
+| 0.13    | 2026-12-18 | P. Heijmans | CO-001: the coordinator water-clarity field changed from a helder/troebel label to **"bodem zichtbaar"** (bottom visible), reflecting the legal doorzicht requirement — a yes/no **checkbox** (default off) instead of a dropdown. DB column `helderheid (varchar)` → `bodem_zichtbaar (tinyint 1/0)`; Appendix A updated. Realisation in the EDS (→ 0.10). |
 
 ---
 
@@ -255,7 +256,7 @@ Actor: Coördinator (and Administrator).
 
 | ID     | Requirement                                                                                                                                                                                                    | Priority | Impl. |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----- |
-| CO-001 | Record coordinator measurement blocks per timeslot, per bath: pH, free/total chlorine (combined chlorine derived), water temperature, clarity (large baths) or "pool used" (Peuterbad); add and delete blocks. | Must     | Yes   |
+| CO-001 | Record coordinator measurement blocks per timeslot, per bath: pH, free/total chlorine (combined chlorine derived), water temperature, whether the bottom is visible (bodem zichtbaar — large baths) or "pool used" (Peuterbad); add and delete blocks. | Must     | Yes   |
 | CO-002 | Record the daily checklist (test-run flags).                                                                                                                                                                   | Must     | Yes   |
 | CO-003 | Record daily data: air temperature, visitors today, visitors since last backwash.                                                                                                                              | Must     | Yes   |
 | CO-004 | Record, list and delete free-text, timestamped log entries for the Coördinator log per day.                                                                                                                    | Should   | Yes   |
@@ -734,7 +735,7 @@ Each is a boolean on/off checkbox (no unit, no decimals, no range): `verwarming_
 | Chloor Totaal    | Total chlorine (= free + combined)             | mg/l | 2        | 0.30 – 5.60       | `chloor_totaal` (max = vrij 5.0 + gebonden 0.6)   |
 | Chloor Gebonden  | Combined chlorine = total − free (**derived**) | mg/l | 2        | 0.30 – 0.60       | read-only; `chloor_gebonden`                      |
 | Watertemperatuur | Water temperature                              | °C   | 1        | 20.0 – 30.0       | `watertemperatuur`                                |
-| Helderheid       | Water clarity (large baths)                    | text | —        | n/a               | free text / label                                 |
+| Bodem zichtbaar  | Bottom visible — legal clarity requirement (large baths) | boolean | — | n/a        | checkbox (1/0); `bodem_zichtbaar`                  |
 | Bad gebruikt     | Toddler pool used today                        | bool | —        | n/a               | checkbox (Peuterbad); drives `peuterbad_leeglaten` |
 
 ### A.7 Coördinatoren — Daggegevens

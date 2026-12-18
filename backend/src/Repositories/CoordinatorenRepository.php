@@ -23,7 +23,7 @@ class CoordinatorenRepository implements ICoordinatorenRepository
         $stmt = $this->pdo->prepare(
             'SELECT b.naam AS bad_naam, mc.tijdstip, mc.auteur,
                     mc.ph_waarde, mc.chloor_vrij, mc.chloor_totaal,
-                    mc.watertemperatuur, mc.helderheid, mc.bad_gebruikt
+                    mc.watertemperatuur, mc.bodem_zichtbaar, mc.bad_gebruikt
              FROM metingen_coordinatoren mc
              JOIN baden b ON b.id = mc.bad_id
              WHERE mc.datum = ?
@@ -43,7 +43,7 @@ class CoordinatorenRepository implements ICoordinatorenRepository
                 'chloor_vrij' => $row['chloor_vrij'],
                 'chloor_totaal' => $row['chloor_totaal'],
                 'watertemperatuur' => $row['watertemperatuur'],
-                'helderheid' => $row['helderheid'],
+                'bodem_zichtbaar' => $row['bodem_zichtbaar'],
                 'bad_gebruikt' => $row['bad_gebruikt'],
             ];
         }
@@ -67,14 +67,14 @@ class CoordinatorenRepository implements ICoordinatorenRepository
     {
         $this->pdo->prepare(
             'INSERT INTO metingen_coordinatoren
-               (bad_id, datum, tijdstip, auteur, ph_waarde, chloor_vrij, chloor_totaal, watertemperatuur, helderheid, bad_gebruikt)
+               (bad_id, datum, tijdstip, auteur, ph_waarde, chloor_vrij, chloor_totaal, watertemperatuur, bodem_zichtbaar, bad_gebruikt)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
                ph_waarde        = VALUES(ph_waarde),
                chloor_vrij      = VALUES(chloor_vrij),
                chloor_totaal    = VALUES(chloor_totaal),
                watertemperatuur = VALUES(watertemperatuur),
-               helderheid       = VALUES(helderheid),
+               bodem_zichtbaar  = VALUES(bodem_zichtbaar),
                bad_gebruikt     = VALUES(bad_gebruikt)',
         )->execute([
             $badId,
@@ -85,7 +85,7 @@ class CoordinatorenRepository implements ICoordinatorenRepository
             $data['chloor_vrij'] ?? null,
             $data['chloor_totaal'] ?? null,
             $data['watertemperatuur'] ?? null,
-            $data['helderheid'] ?? null,
+            $data['bodem_zichtbaar'] ?? null,
             $data['bad_gebruikt'] ?? null,
         ]);
     }

@@ -776,11 +776,9 @@ class MetingenModule {
             ? `<td><label style="display:flex;align-items:center;gap:6px;">
                    <input type="checkbox" class="c-gebruikt" ${meting.bad_gebruikt ? 'checked' : ''}> Gebruikt
                </label></td>`
-            : `<td><select class="c-helder">
-                   <option value="Helder"        ${(meting.helderheid ?? 'Helder') === 'Helder' ? 'selected' : ''}>Helder</option>
-                   <option value="Licht troebel" ${(meting.helderheid ?? '') === 'Licht troebel' ? 'selected' : ''}>Licht troebel</option>
-                   <option value="Troebel"       ${(meting.helderheid ?? '') === 'Troebel' ? 'selected' : ''}>Troebel</option>
-               </select></td>`;
+            : `<td><label style="display:flex;align-items:center;gap:6px;">
+                   <input type="checkbox" class="c-bodem-zichtbaar" ${meting.bodem_zichtbaar ? 'checked' : ''}> Bodem zichtbaar
+               </label></td>`;
 
         return `<tr data-bad="${badNaam}">
             <td><b>${badNaam}</b></td>
@@ -949,7 +947,7 @@ class MetingenModule {
             </div>
             <table class="categorie-tabel coord-tabel">
                 <thead>
-                    <tr><th rowspan="2">Bad</th><th rowspan="2">pH</th><th colspan="3">Chloor (mg/l)</th><th rowspan="2">Temp (°C)</th><th rowspan="2">Helderheid / Gebruik</th></tr>
+                    <tr><th rowspan="2">Bad</th><th rowspan="2">pH</th><th colspan="3">Chloor (mg/l)</th><th rowspan="2">Temp (°C)</th><th rowspan="2">Bodem zichtbaar / Gebruikt</th></tr>
                     <tr><th>Vrij</th><th>Totaal</th><th>Gebonden</th></tr>
                 </thead>
                 <tbody>
