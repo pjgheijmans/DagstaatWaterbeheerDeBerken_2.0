@@ -17,5 +17,8 @@ final class VersieControllerTest extends AppTestCase
         $body = $this->json($res);
         self::assertArrayHasKey('versie', $body);
         self::assertArrayHasKey('commit', $body);
+        // De versie komt uit backend/composer.json en moet dus oplosbaar zijn
+        // (niet de 'onbekend'-fallback) — ook op gedeelde hosting zonder package.json.
+        self::assertNotSame('onbekend', $body['versie']);
     }
 }

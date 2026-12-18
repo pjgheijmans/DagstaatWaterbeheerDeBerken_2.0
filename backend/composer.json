@@ -2,6 +2,7 @@
     "name": "zwembad/dagstaat-php",
     "description": "PHP-backend (Slim 4 + PHP-DI) voor de Digitale Dagstaat Zwembad — port van de Node/Express-backend.",
     "type": "project",
+    "version": "1.0",
     "require": {
         "php": ">=8.0",
         "ext-pdo": "*",
