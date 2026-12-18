@@ -104,6 +104,7 @@ window.verwijderRol = (id) => app.rollen.verwijderRol(id);
 window.leegmakenTabel = (naam) => app.database.leegmakenTabel(naam);
 window.verwijderDatabase = () => app.database.verwijderDatabase();
 window.maakNieuweDatabase = () => app.database.maakNieuweDatabase();
+window.genereerVoorbeelddata = () => app.database.genereerVoorbeelddata();
 window.exporteerTabel = (naam) => app.database.exporteerTabel(naam);
 window.triggerImportBladeren = (naam) => app.database.triggerImportBladeren(naam);
 window.verwerkCsvUpload = (el, naam) => app.database.verwerkCsvUpload(el, naam);

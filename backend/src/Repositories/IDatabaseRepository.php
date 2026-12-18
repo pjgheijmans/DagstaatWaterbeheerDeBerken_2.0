@@ -21,6 +21,12 @@ interface IDatabaseRepository
     public function seedAllDefaults(): void;
 
     /**
+     * Genereer realistische voorbeelddata voor elke dag in [$van, $tot] (test-hulp).
+     * @return int het aantal gezaaide dagen
+     */
+    public function genereerVoorbeelddata(string $van, string $tot): int;
+
+    /**
      * Herstel de standaardgebruikers nadat de gebruikers-tabel is geleegd, zodat
      * er altijd een account overblijft om mee in te loggen (geen uitsluiting).
      */

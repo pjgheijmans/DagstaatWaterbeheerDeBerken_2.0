@@ -60,4 +60,42 @@ final class DatabaseControllerTest extends AppTestCase
         self::assertStringContainsString('text/csv', $res->getHeaderLine('Content-Type'));
         self::assertSame("id;tekst\r\n1;hoi\r\n", (string) $res->getBody());
     }
+
+    public function testVoorbeelddataBepaaltBereikServerSide(): void
+    {
+        $patroon = '/^\d{4}-\d{2}-\d{2}$/';
+        $svc = $this->createMock(IDatabaseService::class);
+        $svc->expects(self::once())
+            ->method('genereerVoorbeelddata')
+            ->with(
+                self::matchesRegularExpression($patroon),
+                self::matchesRegularExpression($patroon),
+            )
+            ->willReturn(62);
+        $this->override(IDatabaseService::class, $svc);
+
+        $res = $this->dispatch('POST', '/api/database/voorbeelddata', [
+            'gebruiker' => $this->gebruiker(['beheer' => 'schrijven']),
+        ]);
+
+        self::assertSame(200, $res->getStatusCode());
+        $body = $this->json($res);
+        self::assertSame('success', $body['status']);
+        self::assertSame(62, $body['dagen']);
+        // van ligt vóór tot (vandaag − 1 maand t/m vandaag + 1 maand).
+        self::assertLessThan($body['tot'], $body['van']);
+    }
+
+    public function testVoorbeelddataVereistSchrijfrecht(): void
+    {
+        $svc = $this->createMock(IDatabaseService::class);
+        $svc->expects(self::never())->method('genereerVoorbeelddata');
+        $this->override(IDatabaseService::class, $svc);
+
+        $res = $this->dispatch('POST', '/api/database/voorbeelddata', [
+            'gebruiker' => $this->gebruiker(['beheer' => 'lezen']),
+        ]);
+
+        self::assertSame(403, $res->getStatusCode());
+    }
 }

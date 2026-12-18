@@ -1,8 +1,8 @@
 # Element Performance Specification (EPS)
 
-**Document ID:** EPS-DDZ-0.9
+**Document ID:** EPS-DDZ-0.10
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.9
+**Version:** 0.10
 **Status:** DRAFT
 **Date:** 2026-12-18
 **Author:** P. Heijmans
@@ -31,6 +31,7 @@
 | 0.7     | 2026-07-04 | P. Heijmans | Read-only presentation reworked (GEN-007/AUTH-003): fields in read-only mode are set truly `readonly`/`disabled` and rendered "boxed see-through" (border kept, page shows through); the standalone "Alleen-lezen" banner is removed and the persistent "Laatst gewijzigd door … om …" line is replaced by a popup shown on a 409 concurrent-edit conflict (§3.11). The derived combined-chlorine day-max (gebonden chloor) is now surfaced on the Waterbeheer Meetwaarden/Peuterbad pages **only when its `filter_spoelen_gebonden` action is active** for that bath, otherwise hidden (§3.11, §3.5). |
 | 0.8     | 2026-07-25 | P. Heijmans | Dev-container port corrected to **8888** (§5.3; the 8080 bind was reserved by Windows/WinNAT). GEN-002 hardened: date navigation never allows a future date and disables Vorige/Volgende Dag at either bound, enforced on both client and server. No other requirement changes; the Peuterbad subtab merge and readonly-CSS unification are presentation-only and recorded in the EDS (→ 0.7). |
 | 0.9     | 2026-12-18 | P. Heijmans | WB-001 refined: cathodic protection (kathodische bescherming) belongs wholly to the Diep pool and is measured at two points, **Links** and **Rechts**, instead of one value per bath. Appendix A and the glossary updated accordingly; the data-model/UI realisation (own column pair on the Diep record, own UI block) is recorded in the EDS (→ 0.8). |
+| 0.10    | 2026-12-18 | P. Heijmans | Added **ADM-005**: a Database Beheer test aid that generates realistic sample data (measurements, consumption, coordinator readings) for every day in today − 1 month … today + 1 month, with the range fixed server-side and existing days upserted. Design/endpoint recorded in the EDS (→ 0.9). |
 
 ---
 
@@ -306,6 +307,7 @@ Actor: Administrator.
 | ADM-002 | Export any data table to CSV (semicolon-delimited, EU-Excel compatible).                                                                                             | Should   | Yes   |
 | ADM-003 | Import a CSV into a data table.                                                                                                                                      | Could    | Yes   |
 | ADM-004 | Clear an individual table, and delete/recreate the full database with default seed data, behind explicit double confirmation (and forced logout after a full reset). | Should   | Yes   |
+| ADM-005 | Generate realistic sample data (measurements, consumption, coordinator readings) for every day in the range today − 1 month … today + 1 month, to exercise the dagstaat and trend analysis. The range is fixed server-side; existing days in it are overwritten (upsert), other data is left intact. | Could    | Yes   |
 
 ### 3.7b General configuration (CFG)
 

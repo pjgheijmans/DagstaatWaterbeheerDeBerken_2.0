@@ -20,4 +20,10 @@ interface IDatabaseService
     public function wisAlles(): void;
 
     public function initialiseer(): void;
+
+    /**
+     * Genereer realistische voorbeelddata voor elke dag in [$van, $tot] (test-hulp).
+     * @return int het aantal gezaaide dagen
+     */
+    public function genereerVoorbeelddata(string $van, string $tot): int;
 }
