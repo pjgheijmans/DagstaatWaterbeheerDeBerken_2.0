@@ -53,7 +53,7 @@ final class DatabaseVoorbeelddataTest extends IntegrationTestCase
         );
         $stmt->execute([$diepId, $van]);
         $diep = $stmt->fetch();
-        self::assertGreaterThanOrEqual(6.8, (float) $diep['ph_waarde']);
+        self::assertGreaterThanOrEqual(7.0, (float) $diep['ph_waarde']);
         self::assertLessThanOrEqual(7.6, (float) $diep['ph_waarde']);
         self::assertGreaterThanOrEqual(250, (int) $diep['flow']);
         self::assertLessThanOrEqual(450, (int) $diep['flow']);

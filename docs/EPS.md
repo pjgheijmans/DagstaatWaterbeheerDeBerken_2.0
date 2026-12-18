@@ -1,8 +1,8 @@
 # Element Performance Specification (EPS)
 
-**Document ID:** EPS-DDZ-0.10
+**Document ID:** EPS-DDZ-0.11
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.10
+**Version:** 0.11
 **Status:** DRAFT
 **Date:** 2026-12-18
 **Author:** P. Heijmans
@@ -32,6 +32,7 @@
 | 0.8     | 2026-07-25 | P. Heijmans | Dev-container port corrected to **8888** (§5.3; the 8080 bind was reserved by Windows/WinNAT). GEN-002 hardened: date navigation never allows a future date and disables Vorige/Volgende Dag at either bound, enforced on both client and server. No other requirement changes; the Peuterbad subtab merge and readonly-CSS unification are presentation-only and recorded in the EDS (→ 0.7). |
 | 0.9     | 2026-12-18 | P. Heijmans | WB-001 refined: cathodic protection (kathodische bescherming) belongs wholly to the Diep pool and is measured at two points, **Links** and **Rechts**, instead of one value per bath. Appendix A and the glossary updated accordingly; the data-model/UI realisation (own column pair on the Diep record, own UI block) is recorded in the EDS (→ 0.8). |
 | 0.10    | 2026-12-18 | P. Heijmans | Added **ADM-005**: a Database Beheer test aid that generates realistic sample data (measurements, consumption, coordinator readings) for every day in today − 1 month … today + 1 month, with the range fixed server-side and existing days upserted. Design/endpoint recorded in the EDS (→ 0.9). |
+| 0.11    | 2026-12-18 | P. Heijmans | Default limit tweaks (`LimietenRepository` seed + Appendix A): pH lower limit 6.80 → **7.00**; `chloor_waarde` upper limit 1.50 → **5.00**; gebonden-chloor action threshold (`actie_gebonden_chloor_max`) 1.00 → **0.60**; `chloor_vrij` (coordinator free chlorine) aligned with `chloor_waarde` at 0.50 – **5.00**; `chloor_totaal` upper limit 3.50 → **5.60** (= free 5.0 + combined 0.6). Affects new installs and "Maak nieuwe database"; existing stored limits are unchanged. |
 
 ---
 
@@ -673,8 +674,8 @@ previously implicit in the schema and limit defaults.
 
 | Field (UI label)        | Definition                     | Unit | Decimals | Default min – max | Limit key / notes         |
 | ----------------------- | ------------------------------ | ---- | -------- | ----------------- | ------------------------- |
-| pH                      | Acidity of the pool water      | pH   | 2        | 6.80 – 7.60       | `ph_waarde`               |
-| Chloor                  | Free chlorine level            | mg/l | 2        | 0.50 – 1.50       | `chloor_waarde`           |
+| pH                      | Acidity of the pool water      | pH   | 2        | 7.00 – 7.60       | `ph_waarde`               |
+| Chloor                  | Free chlorine level            | mg/l | 2        | 0.50 – 5.00       | `chloor_waarde`           |
 | Temperatuur             | Water temperature              | °C   | 1        | 20.0 – 30.0       | `watertemperatuur`        |
 | Flow (Diep)             | Circulation flow, deep pool    | m³/h | 0        | 250 – 450         | `flow_diep`               |
 | Flow (Ondiep)           | Circulation flow, shallow pool | m³/h | 0        | 50 – 120          | `flow_ondiep`             |
@@ -686,8 +687,8 @@ previously implicit in the schema and limit defaults.
 
 | Field      | Definition                | Unit | Decimals | Default min – max | Limit key / notes        |
 | ---------- | ------------------------- | ---- | -------- | ----------------- | ------------------------ |
-| pH         | Acidity of the pool water | pH   | 2        | 6.80 – 7.60       | `ph_waarde` (shared)     |
-| Chloor     | Free chlorine level       | mg/l | 2        | 0.50 – 1.50       | `chloor_waarde` (shared) |
+| pH         | Acidity of the pool water | pH   | 2        | 7.00 – 7.60       | `ph_waarde` (shared)     |
+| Chloor     | Free chlorine level       | mg/l | 2        | 0.50 – 5.00       | `chloor_waarde` (shared) |
 | Flow       | Circulation flow          | m³/h | 0        | 3 – 10            | `flow_peuterbad`         |
 | Filterdruk | Filter pressure           | bar  | 2        | 0.20 – 1.50       | `filter_druk_peuterbad`  |
 
@@ -727,9 +728,9 @@ Each is a boolean on/off checkbox (no unit, no decimals, no range): `verwarming_
 
 | Field            | Definition                                     | Unit | Decimals | Default min – max | Notes                                             |
 | ---------------- | ---------------------------------------------- | ---- | -------- | ----------------- | ------------------------------------------------- |
-| pH               | Acidity of the pool water                      | pH   | 2        | 6.80 – 7.60       | `ph_waarde` (shared)                              |
-| Chloor Vrij      | Free chlorine                                  | mg/l | 2        | 0.50 – 1.50       | `chloor_vrij`                                     |
-| Chloor Totaal    | Total chlorine                                 | mg/l | 2        | 0.30 – 3.50       | `chloor_totaal`                                   |
+| pH               | Acidity of the pool water                      | pH   | 2        | 7.00 – 7.60       | `ph_waarde` (shared)                              |
+| Chloor Vrij      | Free chlorine                                  | mg/l | 2        | 0.50 – 5.00       | `chloor_vrij` (same limit as `chloor_waarde`)     |
+| Chloor Totaal    | Total chlorine (= free + combined)             | mg/l | 2        | 0.30 – 5.60       | `chloor_totaal` (max = vrij 5.0 + gebonden 0.6)   |
 | Chloor Gebonden  | Combined chlorine = total − free (**derived**) | mg/l | 2        | 0.30 – 3.50       | read-only; `chloor_gebonden`                      |
 | Watertemperatuur | Water temperature                              | °C   | 1        | 20.0 – 30.0       | `watertemperatuur`                                |
 | Helderheid       | Water clarity (large baths)                    | text | —        | n/a               | free text / label                                 |
@@ -767,7 +768,7 @@ when the measured value crosses it (ACT-001 / §3.5.1). Stored with up to 2 deci
 | Bezoekers max (sinds spoelbeurt) | Max cumulative visitors since backwash        | count | 0        | 1500                | `actie_spoelbeurt_max`           |
 | Dagen max (sinds spoelbeurt)     | Max days since last backwash                  | days  | 0        | 7                   | `actie_spoelbeurt_dagen`         |
 | Flocculant min                    | Minimum flocculant before top-up              | —     | 0        | 10                  | `actie_Flocculant_min`            |
-| Gebonden chloor max              | Max combined chlorine                         | mg/l  | 2        | 1.00                | `actie_gebonden_chloor_max`      |
+| Gebonden chloor max              | Max combined chlorine                         | mg/l  | 2        | 0.60                | `actie_gebonden_chloor_max`      |
 | Chloor Peuterbad min (vat)       | Minimum chlorine vessel level (toddler)       | —     | 0        | 10                  | `actie_chloor_peuterbad_min`     |
 | Zwavelzuur Peuterbad min (vat)   | Minimum sulphuric-acid vessel level (toddler) | —     | 0        | 5                   | `actie_zwavelzuur_peuterbad_min` |
 

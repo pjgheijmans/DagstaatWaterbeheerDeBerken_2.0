@@ -15,8 +15,8 @@ class LimietenRepository implements ILimietenRepository
 {
     /** @var list<array{parameter_naam:string,min_waarde:float,max_waarde:float}> */
     private const DEFAULT_LIMIETEN = [
-        ['parameter_naam' => 'ph_waarde', 'min_waarde' => 6.8, 'max_waarde' => 7.6],
-        ['parameter_naam' => 'chloor_waarde', 'min_waarde' => 0.5, 'max_waarde' => 1.5],
+        ['parameter_naam' => 'ph_waarde', 'min_waarde' => 7.0, 'max_waarde' => 7.6],
+        ['parameter_naam' => 'chloor_waarde', 'min_waarde' => 0.5, 'max_waarde' => 5.0],
         ['parameter_naam' => 'watertemperatuur', 'min_waarde' => 20.0, 'max_waarde' => 30.0],
         ['parameter_naam' => 'flow_diep', 'min_waarde' => 250.0, 'max_waarde' => 450.0],
         ['parameter_naam' => 'flow_ondiep', 'min_waarde' => 50.0, 'max_waarde' => 120.0],
@@ -32,8 +32,10 @@ class LimietenRepository implements ILimietenRepository
         ['parameter_naam' => 'water_ondiep', 'min_waarde' => 0.0, 'max_waarde' => 99999.0],
         ['parameter_naam' => 'water_totaal', 'min_waarde' => 0.0, 'max_waarde' => 99999.0],
         ['parameter_naam' => 'water_peuterbad', 'min_waarde' => 0.0, 'max_waarde' => 99999.0],
-        ['parameter_naam' => 'chloor_vrij', 'min_waarde' => 0.5, 'max_waarde' => 1.5],
-        ['parameter_naam' => 'chloor_totaal', 'min_waarde' => 0.3, 'max_waarde' => 3.5],
+        // Vrij chloor (coördinator) deelt de grens met de diep/ondiep-meetwaarde chloor_waarde.
+        ['parameter_naam' => 'chloor_vrij', 'min_waarde' => 0.5, 'max_waarde' => 5.0],
+        // Totaal chloor = vrij + gebonden; bovengrens = bovengrens vrij (5.0) + gebonden (0.6) = 5.6.
+        ['parameter_naam' => 'chloor_totaal', 'min_waarde' => 0.3, 'max_waarde' => 5.6],
         ['parameter_naam' => 'chloor_gebonden', 'min_waarde' => 0.3, 'max_waarde' => 3.5],
         ['parameter_naam' => 'actie_druk_verschil', 'min_waarde' => 0.0, 'max_waarde' => 0.4],
         ['parameter_naam' => 'actie_druk_peuterbad', 'min_waarde' => 0.0, 'max_waarde' => 1.0],
@@ -46,7 +48,7 @@ class LimietenRepository implements ILimietenRepository
         ['parameter_naam' => 'actie_spoelbeurt_max', 'min_waarde' => 0.0, 'max_waarde' => 1500.0],
         ['parameter_naam' => 'actie_spoelbeurt_dagen', 'min_waarde' => 0.0, 'max_waarde' => 7.0],
         ['parameter_naam' => 'actie_Flocculant_min', 'min_waarde' => 0.0, 'max_waarde' => 10.0],
-        ['parameter_naam' => 'actie_gebonden_chloor_max', 'min_waarde' => 0.0, 'max_waarde' => 1.0],
+        ['parameter_naam' => 'actie_gebonden_chloor_max', 'min_waarde' => 0.0, 'max_waarde' => 0.6],
         ['parameter_naam' => 'actie_chloor_peuterbad_min', 'min_waarde' => 0.0, 'max_waarde' => 10.0],
         ['parameter_naam' => 'actie_zwavelzuur_peuterbad_min', 'min_waarde' => 0.0, 'max_waarde' => 5.0],
         ['parameter_naam' => 'seizoen_begin', 'min_waarde' => 0.0, 'max_waarde' => 20260425.0],
