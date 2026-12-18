@@ -1,13 +1,13 @@
 # Element Design Specification (EDS)
 
-**Document ID:** EDS-DDZ-0.8
+**Document ID:** EDS-DDZ-0.9
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.8
+**Version:** 0.9
 **Status:** DRAFT
 **Date:** 2026-12-18
 **Author:** P. Heijmans
 **Approver:**
-**Parent EPS:** EPS-DDZ-0.9
+**Parent EPS:** EPS-DDZ-0.10
 
 > This EDS records _how_ the application is designed to satisfy the requirements in
 > EPS-DDZ-0.8. It is descriptive of the current implementation (not aspirational):
@@ -29,6 +29,7 @@
 | 0.6     | 2026-07-04 | P. Heijmans | Read-only UI reworked: `AuthModule.actualiseerLeesmodus` now sets fields truly `readonly`/`disabled` (computed fields untouched) and the CSS gives a "boxed see-through" look (border kept, transparent fill); the standalone leesmodus-banner is removed and the "Laatst gewijzigd" line replaced by a conflict popup (`behandelConflict` → reload + `ui.meld` from `_recentsteWijziging`, DD-020). The derived gebonden-chloor day-max fields on the Waterbeheer meetwaarden pages are hidden by default and shown only when a `filter_spoelen_gebonden` action exists for the bath (`MetingenModule._toonGebondenChloorVelden`). Updated §5.5.3/§5.5.4 (popup i.p.v. toast; geen last-edited-tekst meer), §6.2; parent EPS → 0.7 |
 | 0.7     | 2026-07-25 | P. Heijmans | Dev-container port corrected to **8888** throughout (§8.1; the 8080 bind was reserved by Windows/WinNAT). Datumkiezer `min`/`max` bound to the season window and today, Vorige/Volgende Dag disabled at the bounds, date change no longer queues an autosave; `Validator` mirrors the future-date bound server-side (§7.4; parent EPS GEN-002; detail moved to `architecture/frontend.md`'s `NavModule` entry). Peuterbad's Meetwaarden and Verbruik subtabs were merged into one "Meetwaarden en Verbruik" subtab (measurements left, consumption stacked right); §4.3 updated. The "boxed see-through" readonly look now applies uniformly to all permanently-disabled fields, not only the active leesmodus section (§6.2). Added §9.4 documenting the opt-in Xdebug/`tracer.js` function-tracing dev aids. **Restructured §6/§7** to stop restating the module tables, directory trees, DI/class/ER diagrams already in `docs/architecture/*.md` — those sections now link out and keep only decision rationale (`DD-…`) and EPS traceability, per the EPS/EDS-vs-architecture split agreed with the author; moved the DB key/uniqueness list to `architecture/database.md`. Parent EPS → 0.8 |
 | 0.8     | 2026-12-18 | P. Heijmans | Kathodische bescherming re-modelled to belong wholly to the Diep pool with two measuring points (Links/Rechts): the single per-bath `kathodische_bescherming` column on `metingen_diep_ondiep` is replaced by `kathodische_bescherming_links` + `kathodische_bescherming_rechts` (written only on the Diep record; Ondiep stays `NULL`), carried through the meting select/upsert, the trend + database-export queries, and the frontend save/load, completeness check (own Links/Rechts rule, no longer per-bath) and trend chart. UI: pulled out of the Diep/Ondiep grid into its own "Kathodische bescherming" block below it (§4.3). The number-input spinners are hidden app-wide and the measurement inputs kept compact. App version now read from `backend/composer.json` (shipped to the host) instead of the un-deployed `package.json`. `init.sql` gains idempotent `ALTER`s for the column split; `architecture/database.md` ER diagram updated. Parent EPS → 0.9 |
+| 0.9     | 2026-12-18 | P. Heijmans | Sample-data generator (EPS ADM-005): new `POST /api/database/voorbeelddata` (beheer-domein) → `DatabaseService`/`DatabaseRepository::genereerVoorbeelddata($van,$tot)`, which upserts smoothly-varying, in-range values (sine-based) per day across the server-fixed range into the measurement, consumption, verwarming, coordinator, daggegevens, checklist, dienst and logboek tables (all stamped `auteur = 'Voorbeelddata'`). A "Genereer voorbeelddata" button in a new Test-hulpmiddelen block on Database Beheer (`database.js` → single confirm; no logout). Covered by a `DatabaseController` unit test and a `DatabaseVoorbeelddataTest` integration test. Parent EPS → 0.10 |
 
 ---
 
@@ -521,7 +522,7 @@ best-effort (EPS §5.4). No dedicated breakpoints are formally specified.
 | `DienstController`        | `/api/dienst`        | `GET /`, `GET /waterbeheerders`, `POST /`                                                                              | read: authenticated · write: admin/waterbeheerder              |
 | `LogboekController`       | `/api/logboek`       | `GET /`, `POST /`, `DELETE /{id}`                                                                                      | waterbeheerder                                                 |
 | `GebruikersController`    | `/api/gebruikers`    | `GET /`, `POST /`, `PUT /{id}`, `DELETE /{id}`                                                                         | admin/waterbeheerder                                           |
-| `DatabaseController`      | `/api/database`      | `POST /truncate/{tabel}`, `POST /verwijder-alles`, `POST /initialiseer`, `GET /export/{tabel}`, `POST /import/{tabel}` | admin/waterbeheerder                                           |
+| `DatabaseController`      | `/api/database`      | `POST /truncate/{tabel}`, `POST /verwijder-alles`, `POST /initialiseer`, `POST /voorbeelddata`, `GET /export/{tabel}`, `POST /import/{tabel}` | admin/waterbeheerder                                           |
 | `TrendController`         | `/api/trend`         | `GET /metingen`, `GET /verbruik`                                                                                       | waterbeheerder                                                 |
 | `ConfiguratieController`  | `/api/configuratie`  | `GET /`, `PUT /{sleutel}`                                                                                              | read: authenticated · write: **Administrator only**            |
 | `VersieController`        | `/api/versie`        | `GET /` — `{ versie, commit }` for the header label                                                                    | authenticated (public, non-sensitive)                          |

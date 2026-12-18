@@ -148,6 +148,32 @@ class DatabaseModule {
     }
 
     /**
+     * Test-hulp: vul de database met realistische voorbeelddata (vandaag − 1 maand
+     * t/m vandaag + 1 maand). Het datumbereik wordt server-side bepaald.
+     */
+    async genereerVoorbeelddata() {
+        if (
+            !(await this.app.ui.bevestig({
+                titel: 'Voorbeelddata genereren',
+                tekst:
+                    'Dit vult de database met voorbeeldmetingen en -verbruik voor vandaag − 1 maand t/m vandaag + 1 maand.\n\n' +
+                    'Bestaande dagen in dit bereik worden overschreven. Doorgaan?',
+                bevestig: 'Genereren',
+            }))
+        )
+            return;
+        this.app.ui.toonBericht('Voorbeelddata wordt gegenereerd...', '');
+        try {
+            const res = await this.app.api.call('/api/database/voorbeelddata', { method: 'POST' });
+            const data = await res.json();
+            if (res.ok) this.app.ui.toonBericht(data.message || 'Voorbeelddata gegenereerd.', 'succes');
+            else this.app.ui.toonBericht(`Fout: ${data.error}`, 'fout');
+        } catch {
+            this.app.ui.toonBericht('Verbindingsfout met server.', 'fout');
+        }
+    }
+
+    /**
      * Download een tabel als CSV-bestand.
      * @param {string} tabelnaam
      */

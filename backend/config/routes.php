@@ -195,6 +195,8 @@ return function (App $app): void {
         ->add($beheerSchrijven)->add(AuthMiddleware::class);
     $app->post('/api/database/initialiseer', [DatabaseController::class, 'initialiseer'])
         ->add($beheerSchrijven)->add(AuthMiddleware::class);
+    $app->post('/api/database/voorbeelddata', [DatabaseController::class, 'voorbeelddata'])
+        ->add($beheerSchrijven)->add(AuthMiddleware::class);
 
     // ── Frontend (publiek; geen auth) ─────────────────────────────────────────
     // Pagina samengesteld uit de partials + statische assets uit de frontend-map.

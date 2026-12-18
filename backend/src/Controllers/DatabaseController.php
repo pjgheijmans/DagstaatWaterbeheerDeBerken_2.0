@@ -102,6 +102,26 @@ class DatabaseController
         return Json::write($response, ['status' => 'success', 'message' => 'Database geïnitialiseerd met standaardwaarden.']);
     }
 
+    /**
+     * Test-hulp: vul de database met realistische voorbeelddata. Het datumbereik
+     * (vandaag − 1 maand t/m vandaag + 1 maand) wordt server-side bepaald, zodat de
+     * client het niet kan beïnvloeden. Logt niet uit (raakt de gebruikers niet).
+     */
+    public function voorbeelddata(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $van = gmdate('Y-m-d', strtotime('-1 month'));
+        $tot = gmdate('Y-m-d', strtotime('+1 month'));
+        $dagen = $this->service->genereerVoorbeelddata($van, $tot);
+
+        return Json::write($response, [
+            'status' => 'success',
+            'message' => "Voorbeelddata gegenereerd voor $dagen dagen ($van t/m $tot).",
+            'van' => $van,
+            'tot' => $tot,
+            'dagen' => $dagen,
+        ]);
+    }
+
     private function vernietigSessie(): void
     {
         $_SESSION = [];

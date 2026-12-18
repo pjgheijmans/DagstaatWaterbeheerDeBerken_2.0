@@ -118,4 +118,13 @@ class DatabaseService implements IDatabaseService
         $this->repo->truncateAll();
         $this->repo->seedAllDefaults();
     }
+
+    public function genereerVoorbeelddata(string $van, string $tot): int
+    {
+        if ($van > $tot) {
+            throw new AppError('Ongeldig datumbereik', 400);
+        }
+
+        return $this->repo->genereerVoorbeelddata($van, $tot);
+    }
 }
