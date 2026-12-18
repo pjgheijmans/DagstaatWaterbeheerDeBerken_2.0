@@ -36,7 +36,7 @@ class LimietenRepository implements ILimietenRepository
         ['parameter_naam' => 'chloor_vrij', 'min_waarde' => 0.5, 'max_waarde' => 5.0],
         // Totaal chloor = vrij + gebonden; bovengrens = bovengrens vrij (5.0) + gebonden (0.6) = 5.6.
         ['parameter_naam' => 'chloor_totaal', 'min_waarde' => 0.3, 'max_waarde' => 5.6],
-        ['parameter_naam' => 'chloor_gebonden', 'min_waarde' => 0.3, 'max_waarde' => 3.5],
+        ['parameter_naam' => 'chloor_gebonden', 'min_waarde' => 0.3, 'max_waarde' => 0.6],
         ['parameter_naam' => 'actie_druk_verschil', 'min_waarde' => 0.0, 'max_waarde' => 0.4],
         ['parameter_naam' => 'actie_druk_peuterbad', 'min_waarde' => 0.0, 'max_waarde' => 1.0],
         ['parameter_naam' => 'actie_flow_diep', 'min_waarde' => 0.0, 'max_waarde' => 250.0],

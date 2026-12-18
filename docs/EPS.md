@@ -1,8 +1,8 @@
 # Element Performance Specification (EPS)
 
-**Document ID:** EPS-DDZ-0.11
+**Document ID:** EPS-DDZ-0.12
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.11
+**Version:** 0.12
 **Status:** DRAFT
 **Date:** 2026-12-18
 **Author:** P. Heijmans
@@ -33,6 +33,7 @@
 | 0.9     | 2026-12-18 | P. Heijmans | WB-001 refined: cathodic protection (kathodische bescherming) belongs wholly to the Diep pool and is measured at two points, **Links** and **Rechts**, instead of one value per bath. Appendix A and the glossary updated accordingly; the data-model/UI realisation (own column pair on the Diep record, own UI block) is recorded in the EDS (→ 0.8). |
 | 0.10    | 2026-12-18 | P. Heijmans | Added **ADM-005**: a Database Beheer test aid that generates realistic sample data (measurements, consumption, coordinator readings) for every day in today − 1 month … today + 1 month, with the range fixed server-side and existing days upserted. Design/endpoint recorded in the EDS (→ 0.9). |
 | 0.11    | 2026-12-18 | P. Heijmans | Default limit tweaks (`LimietenRepository` seed + Appendix A): pH lower limit 6.80 → **7.00**; `chloor_waarde` upper limit 1.50 → **5.00**; gebonden-chloor action threshold (`actie_gebonden_chloor_max`) 1.00 → **0.60**; `chloor_vrij` (coordinator free chlorine) aligned with `chloor_waarde` at 0.50 – **5.00**; `chloor_totaal` upper limit 3.50 → **5.60** (= free 5.0 + combined 0.6). Affects new installs and "Maak nieuwe database"; existing stored limits are unchanged. |
+| 0.12    | 2026-12-18 | P. Heijmans | Follow-up on 0.11: the coordinator combined-chlorine **measurement** limit `chloor_gebonden` upper bound 3.50 → **0.60**, aligning it with the gebonden-chloor requirement (≤ 0.6). The stored limits in the running database were updated to match the new 0.11/0.12 defaults. |
 
 ---
 
@@ -731,7 +732,7 @@ Each is a boolean on/off checkbox (no unit, no decimals, no range): `verwarming_
 | pH               | Acidity of the pool water                      | pH   | 2        | 7.00 – 7.60       | `ph_waarde` (shared)                              |
 | Chloor Vrij      | Free chlorine                                  | mg/l | 2        | 0.50 – 5.00       | `chloor_vrij` (same limit as `chloor_waarde`)     |
 | Chloor Totaal    | Total chlorine (= free + combined)             | mg/l | 2        | 0.30 – 5.60       | `chloor_totaal` (max = vrij 5.0 + gebonden 0.6)   |
-| Chloor Gebonden  | Combined chlorine = total − free (**derived**) | mg/l | 2        | 0.30 – 3.50       | read-only; `chloor_gebonden`                      |
+| Chloor Gebonden  | Combined chlorine = total − free (**derived**) | mg/l | 2        | 0.30 – 0.60       | read-only; `chloor_gebonden`                      |
 | Watertemperatuur | Water temperature                              | °C   | 1        | 20.0 – 30.0       | `watertemperatuur`                                |
 | Helderheid       | Water clarity (large baths)                    | text | —        | n/a               | free text / label                                 |
 | Bad gebruikt     | Toddler pool used today                        | bool | —        | n/a               | checkbox (Peuterbad); drives `peuterbad_leeglaten` |
