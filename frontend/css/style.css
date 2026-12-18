@@ -47,6 +47,14 @@
     box-sizing: border-box;
 }
 
+/* Reserveer altijd ruimte voor de verticale scrollbar. Anders verschuift de pagina
+   een paar pixels zodra de ene tab wél en de andere niet hoog genoeg is om te
+   scrollen: de vaste, gecentreerde achtergrond (background-attachment: fixed +
+   position: center) en de gecentreerde kop schoven dan mee bij het wisselen van tab. */
+html {
+    scrollbar-gutter: stable;
+}
+
 body {
     font-family: var(--font);
     margin: 20px;
