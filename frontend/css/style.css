@@ -908,8 +908,7 @@ input[type='text'].buiten-limiet {
         'kte ted teo'
         'kfl fld flo'
         'kin ind ino'
-        'kui uid uio'
-        'kkb kbd kbo';
+        'kui uid uio';
 }
 .meet-grid > *,
 .meet-gebonden > * {
@@ -952,6 +951,32 @@ input[type='text'].buiten-limiet {
     font-size: 14px;
 }
 
+/* Kathodische bescherming staat in een eigen blok onder Opname meetwaarden:
+   beide metingen (Links/Rechts) horen bij het Diepe bad, los van de Diep/Ondiep-grid. */
+.kath-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+}
+.kath-veld {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.kath-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tekst-dof);
+}
+.kath-veld input {
+    width: 110px;
+    max-width: 100%;
+    padding: 7px;
+    border: 1px solid var(--rand-sterk);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+}
+
 /* Gebonden chloor sluit op mobiel als laatste rij aan op dezelfde kolommen;
    de bovenrand komt van de tabel erboven (geen dubbele lijn). */
 .meet-gebonden {
@@ -982,11 +1007,11 @@ input[type='text'].buiten-limiet {
 
 @media (min-width: 900px) {
     .meet-grid {
-        grid-template-columns: var(--meet-label-w) repeat(7, minmax(var(--meet-val-w), max-content));
+        grid-template-columns: var(--meet-label-w) repeat(6, minmax(var(--meet-val-w), max-content));
         grid-template-areas:
-            'cnr kph kcl kte kfl kin kui kkb'
-            'bdp phd cld ted fld ind uid kbd'
-            'bod pho clo teo flo ino uio kbo';
+            'cnr kph kcl kte kfl kin kui'
+            'bdp phd cld ted fld ind uid'
+            'bod pho clo teo flo ino uio';
     }
     /* Parameters worden nu de kopcellen; baden worden gewone zijlabels. */
     .meet-col-kop {

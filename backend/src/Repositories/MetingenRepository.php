@@ -22,7 +22,8 @@ class MetingenRepository implements IMetingenRepository
     {
         $stmt = $this->pdo->prepare(
             "SELECT b.naam AS bad_naam, mg.ph_waarde, mg.chloor_waarde, mg.temperatuur, mg.flow,
-                    mg.filter_druk_in, mg.filter_druk_uit, mg.kathodische_bescherming,
+                    mg.filter_druk_in, mg.filter_druk_uit,
+                    mg.kathodische_bescherming_links, mg.kathodische_bescherming_rechts,
                     NULL AS water, NULL AS chemicalien_chloor, NULL AS chemicalien_zwavelzuur,
                     mg.versie, mg.auteur, DATE_FORMAT(mg.bijgewerkt_op, '%Y-%m-%dT%H:%i:%s') AS bijgewerkt_op
              FROM baden b
@@ -31,7 +32,7 @@ class MetingenRepository implements IMetingenRepository
              UNION ALL
              SELECT b.naam AS bad_naam, mp.ph_waarde, mp.chloor_waarde,
                     NULL AS temperatuur, mp.flow, mp.filter_druk_in, NULL AS filter_druk_uit,
-                    NULL AS kathodische_bescherming,
+                    NULL AS kathodische_bescherming_links, NULL AS kathodische_bescherming_rechts,
                     mp.water, mp.chemicalien_chloor, mp.chemicalien_zwavelzuur,
                     mp.versie, mp.auteur, DATE_FORMAT(mp.bijgewerkt_op, '%Y-%m-%dT%H:%i:%s') AS bijgewerkt_op
              FROM baden b
@@ -89,7 +90,10 @@ class MetingenRepository implements IMetingenRepository
                 'flow' => $data['flow'] ?? null,
                 'filter_druk_in' => $data['filter_druk_in'] ?? null,
                 'filter_druk_uit' => $data['filter_druk_uit'] ?? null,
-                'kathodische_bescherming' => $data['kathodische_bescherming'] ?? null,
+                // Kathodische bescherming hoort bij het Diepe bad; alleen de Diep-payload
+                // stuurt deze mee, de Ondiep-rij blijft null.
+                'kathodische_bescherming_links' => $data['kathodische_bescherming_links'] ?? null,
+                'kathodische_bescherming_rechts' => $data['kathodische_bescherming_rechts'] ?? null,
             ],
             $auteur,
             $verwachteVersie,

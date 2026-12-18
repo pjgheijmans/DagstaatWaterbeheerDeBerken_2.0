@@ -43,7 +43,11 @@ CREATE TABLE IF NOT EXISTS metingen_diep_ondiep (
     flow INT NULL,
     filter_druk_in DECIMAL(4,2) NULL,
     filter_druk_uit DECIMAL(4,2) NULL,
-    kathodische_bescherming DECIMAL(4,2) NULL,
+    -- Kathodische bescherming hoort volledig bij het Diepe bad: twee meetpunten
+    -- (Links/Rechts). Staat daarom als twee aparte kolommen op de Diep-rij; de
+    -- Ondiep-rij laat ze leeg (zie frontend/partials/dagstaat.html).
+    kathodische_bescherming_links DECIMAL(4,2) NULL,
+    kathodische_bescherming_rechts DECIMAL(4,2) NULL,
     water DECIMAL(10,2) NULL,
     versie INT NOT NULL DEFAULT 0,
     auteur VARCHAR(100) NULL,
@@ -51,6 +55,12 @@ CREATE TABLE IF NOT EXISTS metingen_diep_ondiep (
     FOREIGN KEY (bad_id) REFERENCES baden(id),
     UNIQUE KEY unieke_meting_diep_ondiep (bad_id, datum)
 );
+-- Migratie voor een BESTAANDE database: splits de oude enkele kolom in Links/Rechts.
+-- Kale ALTERs (geen IF [NOT] EXISTS — MariaDB-only); runInitSql vangt de
+-- onschadelijke "Duplicate column"/"Can't DROP"-fouten op een verse database op.
+ALTER TABLE metingen_diep_ondiep ADD COLUMN kathodische_bescherming_links DECIMAL(4,2) NULL;
+ALTER TABLE metingen_diep_ondiep ADD COLUMN kathodische_bescherming_rechts DECIMAL(4,2) NULL;
+ALTER TABLE metingen_diep_ondiep DROP COLUMN kathodische_bescherming;
 
 CREATE TABLE IF NOT EXISTS metingen_peuterbad (
     id INT AUTO_INCREMENT PRIMARY KEY,

@@ -137,9 +137,11 @@ class TrendModule {
                 ds('Diep', diep, 'filter_druk_uit', grootLabels, '#007BFF'),
                 ds('Ondiep', ondiep, 'filter_druk_uit', grootLabels, '#28a745'),
             ]);
+            // Kathodische bescherming hoort bij het Diepe bad: twee meetpunten
+            // (Links/Rechts), beide op de Diep-rij. Daarom beide uit `diep`.
             this._maakLineChart('chart-kath-groot', grootLabels, [
-                ds('Diep', diep, 'kathodische_bescherming', grootLabels, '#007BFF'),
-                ds('Ondiep', ondiep, 'kathodische_bescherming', grootLabels, '#28a745'),
+                ds('Links', diep, 'kathodische_bescherming_links', grootLabels, '#007BFF'),
+                ds('Rechts', diep, 'kathodische_bescherming_rechts', grootLabels, '#28a745'),
             ]);
 
             this._maakLineChart('chart-ph-peuter', peuterLabels, [

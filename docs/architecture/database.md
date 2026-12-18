@@ -21,7 +21,8 @@ erDiagram
         int flow
         decimal filter_druk_in
         decimal filter_druk_uit
-        decimal kathodische_bescherming
+        decimal kathodische_bescherming_links
+        decimal kathodische_bescherming_rechts
         int versie
         varchar auteur
         timestamp bijgewerkt_op

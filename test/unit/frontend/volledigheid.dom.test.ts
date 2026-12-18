@@ -28,7 +28,9 @@ function heeftMarker(buttonId: string): boolean {
     return !!document.getElementById(buttonId)?.querySelector('.tab-onvolledig-indicator');
 }
 
-const MEET_VELDEN = ['ph', 'chloor', 'temp', 'flow', 'filter-in', 'filter-uit', 'kath'];
+const MEET_VELDEN = ['ph', 'chloor', 'temp', 'flow', 'filter-in', 'filter-uit'];
+// Kathodische bescherming hoort bij het Diepe bad (Links/Rechts), niet per bad.
+const KATH_IDS = ['kath-links', 'kath-rechts'];
 const VERBRUIK_IDS = [
     'water-diep',
     'water-ondiep',
@@ -61,17 +63,19 @@ describe('Grote baden — volledigheids-markering op subtabs', () => {
         const meet = ['diep', 'ondiep']
             .flatMap((b) => MEET_VELDEN.map((v) => `<input id="${v}-${b}">`))
             .join('');
+        const kath = KATH_IDS.map((id) => `<input id="${id}">`).join('');
         const verbruik = VERBRUIK_IDS.map((id) => `<input id="${id}">`).join('');
         document.body.innerHTML = `
             <button id="tab-grote-baden">Diep / Ondiep</button>
             <button id="subtab-meetwaarden">Meetwaarden</button>
             <button id="subtab-verbruik">Verbruik</button>
-            ${meet}${verbruik}`;
+            ${meet}${kath}${verbruik}`;
     }
     const alleMeet = () =>
-        Object.fromEntries(
-            ['diep', 'ondiep'].flatMap((b) => MEET_VELDEN.map((v) => [`${v}-${b}`, '1'])),
-        );
+        Object.fromEntries([
+            ...['diep', 'ondiep'].flatMap((b) => MEET_VELDEN.map((v) => [`${v}-${b}`, '1'])),
+            ...KATH_IDS.map((id) => [id, '1']),
+        ]);
     const alleVerbruik = () => Object.fromEntries(VERBRUIK_IDS.map((id) => [id, '1']));
 
     beforeEach(zetDom);
@@ -110,9 +114,9 @@ describe('Grote baden — volledigheids-markering op subtabs', () => {
         expect(heeftMarker('subtab-verbruik')).toBe(false);
     });
 
-    it('één bad onvolledig (kath-ondiep leeg) → Meetwaarden houdt de markering', () => {
+    it('kathodische Rechts leeg → Meetwaarden houdt de markering', () => {
         const velden = alleMeet();
-        delete velden['kath-ondiep'];
+        delete velden['kath-rechts'];
         vul(velden);
         new MetingenModule(maakApp('grote-baden')).werkVolledigheidBij();
         expect(heeftMarker('subtab-meetwaarden')).toBe(true);
@@ -123,6 +127,7 @@ describe('Grote baden — volledigheids-markering op subtabs', () => {
             ...Object.fromEntries(
                 ['diep', 'ondiep'].flatMap((b) => MEET_VELDEN.map((v) => [`${v}-${b}`, '0'])),
             ),
+            ...Object.fromEntries(KATH_IDS.map((id) => [id, '0'])),
             ...Object.fromEntries(VERBRUIK_IDS.map((id) => [id, '0'])),
         });
         new MetingenModule(maakApp('grote-baden')).werkVolledigheidBij();
@@ -210,7 +215,10 @@ describe('Andere pagina-tab uit gecachte data (correct vanaf het laden)', () => 
         flow: 200,
         filter_druk_in: 0.5,
         filter_druk_uit: 0.4,
-        kathodische_bescherming: 0.8,
+        // Kathodische bescherming staat alleen op de Diep-rij (Links/Rechts).
+        ...(bad === 'Diep'
+            ? { kathodische_bescherming_links: 0.8, kathodische_bescherming_rechts: 0.9 }
+            : {}),
     }));
     const volledigVerbruik = {
         water_diep: 1,
