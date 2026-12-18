@@ -1,13 +1,13 @@
 # Element Design Specification (EDS)
 
-**Document ID:** EDS-DDZ-0.9
+**Document ID:** EDS-DDZ-0.10
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.9
+**Version:** 0.10
 **Status:** DRAFT
 **Date:** 2026-12-18
 **Author:** P. Heijmans
 **Approver:**
-**Parent EPS:** EPS-DDZ-0.10
+**Parent EPS:** EPS-DDZ-0.13
 
 > This EDS records _how_ the application is designed to satisfy the requirements in
 > EPS-DDZ-0.8. It is descriptive of the current implementation (not aspirational):
@@ -30,6 +30,7 @@
 | 0.7     | 2026-07-25 | P. Heijmans | Dev-container port corrected to **8888** throughout (§8.1; the 8080 bind was reserved by Windows/WinNAT). Datumkiezer `min`/`max` bound to the season window and today, Vorige/Volgende Dag disabled at the bounds, date change no longer queues an autosave; `Validator` mirrors the future-date bound server-side (§7.4; parent EPS GEN-002; detail moved to `architecture/frontend.md`'s `NavModule` entry). Peuterbad's Meetwaarden and Verbruik subtabs were merged into one "Meetwaarden en Verbruik" subtab (measurements left, consumption stacked right); §4.3 updated. The "boxed see-through" readonly look now applies uniformly to all permanently-disabled fields, not only the active leesmodus section (§6.2). Added §9.4 documenting the opt-in Xdebug/`tracer.js` function-tracing dev aids. **Restructured §6/§7** to stop restating the module tables, directory trees, DI/class/ER diagrams already in `docs/architecture/*.md` — those sections now link out and keep only decision rationale (`DD-…`) and EPS traceability, per the EPS/EDS-vs-architecture split agreed with the author; moved the DB key/uniqueness list to `architecture/database.md`. Parent EPS → 0.8 |
 | 0.8     | 2026-12-18 | P. Heijmans | Kathodische bescherming re-modelled to belong wholly to the Diep pool with two measuring points (Links/Rechts): the single per-bath `kathodische_bescherming` column on `metingen_diep_ondiep` is replaced by `kathodische_bescherming_links` + `kathodische_bescherming_rechts` (written only on the Diep record; Ondiep stays `NULL`), carried through the meting select/upsert, the trend + database-export queries, and the frontend save/load, completeness check (own Links/Rechts rule, no longer per-bath) and trend chart. UI: pulled out of the Diep/Ondiep grid into its own "Kathodische bescherming" block below it (§4.3). The number-input spinners are hidden app-wide and the measurement inputs kept compact. App version now read from `backend/composer.json` (shipped to the host) instead of the un-deployed `package.json`. `init.sql` gains idempotent `ALTER`s for the column split; `architecture/database.md` ER diagram updated. Parent EPS → 0.9 |
 | 0.9     | 2026-12-18 | P. Heijmans | Sample-data generator (EPS ADM-005): new `POST /api/database/voorbeelddata` (beheer-domein) → `DatabaseService`/`DatabaseRepository::genereerVoorbeelddata($van,$tot)`, which upserts smoothly-varying, in-range values (sine-based) per day across the server-fixed range into the measurement, consumption, verwarming, coordinator, daggegevens, checklist, dienst and logboek tables (all stamped `auteur = 'Voorbeelddata'`). A "Genereer voorbeelddata" button in a new Test-hulpmiddelen block on Database Beheer (`database.js` → single confirm; no logout). Covered by a `DatabaseController` unit test and a `DatabaseVoorbeelddataTest` integration test. Parent EPS → 0.10 |
+| 0.10    | 2026-12-18 | P. Heijmans | Coordinator doorzicht (EPS CO-001): the Diep/Ondiep helder/troebel dropdown is replaced by a **"Bodem zichtbaar"** checkbox (default unchecked). DB column `helderheid varchar(20)` → `bodem_zichtbaar tinyint(1)` in `metingen_coordinatoren`; carried through `CoordinatorenRepository` select/upsert, the database-export query and the sample-data generator; frontend render (`metingen.js`) + save (`opslaan.js`) send `bodem_zichtbaar` 1/0 (null for Peuterbad, which keeps "Gebruikt"). `coordinatorBlok.dom.test.ts` updated. Clean-DB change (no migration). Parent EPS → 0.13 |
 
 ---
 
@@ -417,7 +418,8 @@ separate global Acties tab.
 #### Coördinatoren → Metingen (UI-006)
 
 One block per timeslot; each block a table with a row per bath: pH, chloor vrij,
-chloor totaal, **gebonden** (read-only = totaal − vrij), watertemp, and clarity
+chloor totaal, **gebonden** (read-only = totaal − vrij), watertemp, and whether
+the bottom is visible (bodem zichtbaar — a checkbox, stored as `bodem_zichtbaar` 1/0)
 (large baths) or "Gebruikt" checkbox (Peuterbad). "+ Nieuw blok toevoegen".
 
 #### Coördinatoren → Checklist (UI-007) / Daggegevens (UI-008)

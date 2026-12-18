@@ -52,7 +52,7 @@ erDiagram
         decimal chloor_vrij
         decimal chloor_totaal
         decimal watertemperatuur
-        varchar helderheid
+        tinyint bodem_zichtbaar
         tinyint bad_gebruikt
     }
     COORDINATOREN_CHECKLIST {

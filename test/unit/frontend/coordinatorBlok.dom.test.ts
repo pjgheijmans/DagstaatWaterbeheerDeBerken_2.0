@@ -4,7 +4,7 @@
  * jsdom-test voor OpslaanModule._slaCoordinatorenBlokOp: de coordinator-meting
  * die de bron is voor de gebonden-chloor- en peuterbad-aftap-acties. Borgt dat
  * het payload per bad klopt, met name het peuterbad-specifieke gedrag
- * (bad_gebruikt 1/0, helderheid null) versus de grote baden.
+ * (bad_gebruikt 1/0, bodem_zichtbaar null) versus de grote baden.
  */
 export {};
 
@@ -20,7 +20,7 @@ function bouwBlok() {
                     <td><input class="c-chloor-vrij" value="0.8"></td>
                     <td><input class="c-chloor-totaal" value="1.5"></td>
                     <td><input class="c-temp" value="26"></td>
-                    <td><select class="c-helder"><option value="Troebel" selected>Troebel</option></select></td>
+                    <td><input class="c-bodem-zichtbaar" type="checkbox" checked></td>
                 </tr>
                 <tr data-bad="Peuterbad">
                     <td><input class="c-ph" value="7.0"></td>
@@ -55,23 +55,23 @@ describe('OpslaanModule._slaCoordinatorenBlokOp', () => {
         const diep = verzonden.find((p) => p.bad_naam === 'Diep');
         const peuter = verzonden.find((p) => p.bad_naam === 'Peuterbad');
 
-        // Grote baden: helderheid uit de select, bad_gebruikt null
+        // Grote baden: bodem_zichtbaar uit de checkbox (aangevinkt → 1), bad_gebruikt null
         expect(diep).toMatchObject({
             datum: '2026-07-15',
             tijdstip: '10:00:00',
             chloor_vrij: 0.8,
             chloor_totaal: 1.5,
             watertemperatuur: 26,
-            helderheid: 'Troebel',
+            bodem_zichtbaar: 1,
             bad_gebruikt: null,
         });
 
-        // Peuterbad: bad_gebruikt 1 (aangevinkt), helderheid null
+        // Peuterbad: bad_gebruikt 1 (aangevinkt), bodem_zichtbaar null
         // chloor_vrij/totaal voeden de gebonden-chloor-actie (totaal-vrij = 1.4)
         expect(peuter).toMatchObject({
             chloor_vrij: 0.6,
             chloor_totaal: 2.0,
-            helderheid: null,
+            bodem_zichtbaar: null,
             bad_gebruikt: 1,
         });
     });
@@ -92,6 +92,24 @@ describe('OpslaanModule._slaCoordinatorenBlokOp', () => {
         };
         await new OpslaanModule(app)._slaCoordinatorenBlokOp('10:00:00');
         expect(verzonden.find((p) => p.bad_naam === 'Peuterbad').bad_gebruikt).toBe(0);
+    });
+
+    it('zet bodem_zichtbaar op 0 als het vinkje bij een groot bad uit staat', async () => {
+        bouwBlok();
+        (document.querySelector('.c-bodem-zichtbaar') as HTMLInputElement).checked = false;
+        const verzonden: any[] = [];
+        const app: any = {
+            state: {},
+            ui: { setAutoSaveStatus: jest.fn(), toonBericht: jest.fn() },
+            api: {
+                call: jest.fn(async (_u: string, o: any) => {
+                    verzonden.push(JSON.parse(o.body));
+                    return { ok: true, json: async () => ({}) };
+                }),
+            },
+        };
+        await new OpslaanModule(app)._slaCoordinatorenBlokOp('10:00:00');
+        expect(verzonden.find((p) => p.bad_naam === 'Diep').bodem_zichtbaar).toBe(0);
     });
 
     it('geeft false terug als het blok niet bestaat', async () => {

@@ -27,7 +27,7 @@ class DatabaseRepository implements IDatabaseRepository
         'coordinatoren_logboek' => 'SELECT id, datum, tijdstip, auteur, tekst FROM coordinatoren_logboek ORDER BY datum DESC, tijdstip ASC',
         'metingen_diep_ondiep' => 'SELECT m.id, b.naam AS bad_naam, m.datum, m.ph_waarde, m.chloor_waarde, m.temperatuur, m.flow, m.filter_druk_in, m.filter_druk_uit, m.kathodische_bescherming_links, m.kathodische_bescherming_rechts FROM metingen_diep_ondiep m JOIN baden b ON m.bad_id = b.id ORDER BY m.datum DESC',
         'metingen_peuterbad' => 'SELECT m.id, b.naam AS bad_naam, m.datum, m.ph_waarde, m.chloor_waarde, m.flow, m.filter_druk_in, m.water, m.chemicalien_chloor, m.chemicalien_zwavelzuur FROM metingen_peuterbad m JOIN baden b ON m.bad_id = b.id ORDER BY m.datum DESC',
-        'metingen_coordinatoren' => 'SELECT mc.id, b.naam AS bad_naam, mc.datum, mc.tijdstip, mc.ph_waarde, mc.chloor_vrij, mc.chloor_totaal, mc.watertemperatuur, mc.helderheid, mc.bad_gebruikt FROM metingen_coordinatoren mc JOIN baden b ON mc.bad_id = b.id ORDER BY mc.datum DESC, mc.tijdstip ASC',
+        'metingen_coordinatoren' => 'SELECT mc.id, b.naam AS bad_naam, mc.datum, mc.tijdstip, mc.ph_waarde, mc.chloor_vrij, mc.chloor_totaal, mc.watertemperatuur, mc.bodem_zichtbaar, mc.bad_gebruikt FROM metingen_coordinatoren mc JOIN baden b ON mc.bad_id = b.id ORDER BY mc.datum DESC, mc.tijdstip ASC',
         'coordinatoren_checklist' => 'SELECT datum, proef_waterspeel, proef_spraypark, proef_douches, proef_glijbaan, auteur FROM coordinatoren_checklist ORDER BY datum DESC',
         'coordinatoren_daggegevens' => 'SELECT datum, lucht_temperatuur, bezoekers_vandaag, auteur FROM coordinatoren_daggegevens ORDER BY datum DESC',
         'waterbeheer_dienst' => 'SELECT datum, dienst_1, dienst_2 FROM waterbeheer_dienst ORDER BY datum DESC',
@@ -158,7 +158,7 @@ class DatabaseRepository implements IDatabaseRepository
         $coord = $upsert('metingen_coordinatoren', [
             'bad_id', 'datum', 'tijdstip', 'auteur', 'ph_waarde', 'chloor_waarde',
             'chloor_vrij', 'chloor_totaal', 'chloor_gebonden', 'watertemperatuur',
-            'helderheid', 'bad_gebruikt',
+            'bodem_zichtbaar', 'bad_gebruikt',
         ]);
         $daggegevens = $upsert('coordinatoren_daggegevens', [
             'datum', 'lucht_temperatuur', 'bezoekers_vandaag', 'auteur',
@@ -252,7 +252,9 @@ class DatabaseRepository implements IDatabaseRepository
                     $golf(1.0, 0.2, $i, 3, $k * 0.5, 0.5, 1.5),
                     $vrij, $totaal, round($totaal - $vrij, 2),
                     $golf(28.0, 0.8, $i, 6, $k * 0.5, 20, 30, 1),
-                    'Goed', 1,
+                    // bodem_zichtbaar alleen voor Diep/Ondiep, bad_gebruikt alleen voor Peuterbad.
+                    $badId === $peuterId ? null : 1,
+                    $badId === $peuterId ? 1 : null,
                 ]);
             }
 

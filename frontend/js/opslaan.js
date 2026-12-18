@@ -159,7 +159,11 @@ class OpslaanModule {
                 chloor_vrij: v(rij.querySelector('.c-chloor-vrij')),
                 chloor_totaal: v(rij.querySelector('.c-chloor-totaal')),
                 watertemperatuur: v(rij.querySelector('.c-temp')),
-                helderheid: isPeuterbad ? null : rij.querySelector('.c-helder')?.value || 'Helder',
+                bodem_zichtbaar: isPeuterbad
+                    ? null
+                    : rij.querySelector('.c-bodem-zichtbaar')?.checked
+                        ? 1
+                        : 0,
                 bad_gebruikt: isPeuterbad
                     ? rij.querySelector('.c-gebruikt')?.checked
                         ? 1
