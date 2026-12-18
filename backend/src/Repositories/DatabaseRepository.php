@@ -188,7 +188,7 @@ class DatabaseRepository implements IDatabaseRepository
             // ── Metingen Diep / Ondiep ──────────────────────────────────────
             $groot->execute([
                 $diepId, $datum,
-                $golf(7.2, 0.18, $i, 4, 0, 6.8, 7.6),
+                $golf(7.2, 0.18, $i, 4, 0, 7.0, 7.6),
                 $golf(1.0, 0.28, $i, 3, 0, 0.5, 1.5),
                 $golf(28.0, 0.8, $i, 6, 0, 20, 30, 1),
                 (int) $golf(350, 70, $i, 5, 0, 250, 450, 0),
@@ -200,7 +200,7 @@ class DatabaseRepository implements IDatabaseRepository
             ]);
             $groot->execute([
                 $ondiepId, $datum,
-                $golf(7.25, 0.15, $i, 4, 1, 6.8, 7.6),
+                $golf(7.25, 0.15, $i, 4, 1, 7.0, 7.6),
                 $golf(0.95, 0.25, $i, 3, 1, 0.5, 1.5),
                 $golf(27.5, 0.7, $i, 6, 1, 20, 30, 1),
                 (int) $golf(85, 20, $i, 5, 1, 50, 120, 0),
@@ -213,7 +213,7 @@ class DatabaseRepository implements IDatabaseRepository
             // ── Metingen Peuterbad ──────────────────────────────────────────
             $peuter->execute([
                 $peuterId, $datum,
-                $golf(7.2, 0.15, $i, 4, 2, 6.8, 7.6),
+                $golf(7.2, 0.15, $i, 4, 2, 7.0, 7.6),
                 $golf(1.0, 0.2, $i, 3, 2, 0.5, 1.5),
                 (int) $golf(6, 2, $i, 5, 2, 3, 10, 0),
                 $golf(0.8, 0.2, $i, 4, 2, 0.2, 1.5),
@@ -248,7 +248,7 @@ class DatabaseRepository implements IDatabaseRepository
                 $totaal = round(min(3.5, $vrij + 0.4 + 0.1 * sin($i / 5)), 2);
                 $coord->execute([
                     $badId, $datum, '10:00:00', $auteur,
-                    $golf(7.2, 0.18, $i, 4, $k * 0.5, 6.8, 7.6),
+                    $golf(7.2, 0.18, $i, 4, $k * 0.5, 7.0, 7.6),
                     $golf(1.0, 0.2, $i, 3, $k * 0.5, 0.5, 1.5),
                     $vrij, $totaal, round($totaal - $vrij, 2),
                     $golf(28.0, 0.8, $i, 6, $k * 0.5, 20, 30, 1),
