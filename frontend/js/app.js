@@ -95,6 +95,17 @@ window.scheduleAutoSaveLimieten = () => app.limieten.scheduleAutoSaveLimieten();
 
 window.laadStandaardActieTeksten = () => app.actieteksten.laadStandaardActieTeksten();
 
+// Acties-tab: wissel tussen de subtabs "Drempelwaarden" en "Teksten". Beide zijn
+// al geladen bij wisselRol('acties'); dit toont/verbergt enkel de inhoud.
+window.wisselActiesSubtab = (subtab) => {
+    ['drempelwaarden', 'teksten'].forEach((s) => {
+        const btn = document.getElementById(`acties-subtab-${s}`);
+        if (btn) btn.classList.toggle('actief', s === subtab);
+        const content = document.getElementById(`acties-${s}-content`);
+        if (content) content.style.display = s === subtab ? 'block' : 'none';
+    });
+};
+
 window.voegGebruikerToe = () => app.gebruikers.voegGebruikerToe();
 window.verwijderGebruiker = (id) => app.gebruikers.verwijderGebruiker(id);
 

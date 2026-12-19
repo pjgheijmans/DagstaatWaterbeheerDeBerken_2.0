@@ -33,3 +33,25 @@ describe('ActieTekstenModule.vulPlaatshouders', () => {
         );
     });
 });
+
+describe('ActieTekstenModule._isPeuterbad (groepsindeling)', () => {
+    it('herkent de peuterbad-sleutels', () => {
+        [
+            'filter_spoelen_druk_peuter',
+            'filter_spoelen_flow_peuter',
+            'chloor_peuterbad_bijvullen',
+            'zwavelzuur_peuterbad_bijvullen',
+            'peuterbad_leeglaten',
+        ].forEach((s) => expect(mod._isPeuterbad(s)).toBe(true));
+    });
+
+    it('laat Diep/Ondiep- en algemene sleutels buiten de peuterbad-groep', () => {
+        [
+            'filter_spoelen_druk',
+            'filter_spoelen_flow',
+            'chloor_bestellen',
+            'zwavelzuur_bestellen',
+            'filter_spoelen_gebonden',
+        ].forEach((s) => expect(mod._isPeuterbad(s)).toBe(false));
+    });
+});

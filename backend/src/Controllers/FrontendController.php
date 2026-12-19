@@ -20,7 +20,7 @@ class FrontendController
 {
     /** Volgorde waarin de partials worden samengevoegd (head bevat <html>/<body>). */
     private const ORDER = [
-        'head', 'login', 'dashboard-open', 'nav', 'dagstaat', 'limieten', 'actieteksten',
+        'head', 'login', 'dashboard-open', 'nav', 'dagstaat', 'limieten', 'acties',
         'gebruikers', 'rollen', 'database', 'configuratie', 'trendanalyse', 'footer',
     ];
 

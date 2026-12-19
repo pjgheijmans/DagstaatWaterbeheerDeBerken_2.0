@@ -91,30 +91,46 @@ class ActieTekstenModule {
 
     // ── Renderen ──────────────────────────────────────────────────────────
 
+    /** Hoort een actie-sjabloon bij het Peuterbad? (de peuterbad-sleutels bevatten 'peuter'). */
+    _isPeuterbad(sleutel) {
+        return /peuter/i.test(sleutel);
+    }
+
     _bouwBeheertabel(teksten) {
         const container = document.getElementById('actieTekstenGroep');
         container.innerHTML = '';
 
-        const box = document.createElement('div');
-        box.className = 'categorie-box';
-        let html = `<table class="categorie-tabel">
-            <thead><tr><th>Actie</th><th>Tekst-sjabloon</th><th>Voorbeeld</th></tr></thead><tbody>`;
-        teksten.forEach((t) => {
-            const omschrijving = t.omschrijving || t.actie_sleutel;
-            html += `<tr data-actie-sleutel="${t.actie_sleutel}">
-                <td><b>${omschrijving}</b><br><code style="font-size:11px;color:#888;">${t.actie_sleutel}</code></td>
-                <td><input type="text" class="at-sjabloon" style="width:100%;" value="${this._escape(t.sjabloon)}"></td>
-                <td class="at-preview" style="font-size:12px;color:#555;"></td></tr>`;
-        });
-        html += '</tbody></table>';
-        box.innerHTML = html;
-        container.appendChild(box);
+        // Net als de drempelwaarden: gesplitst in Diep/Ondiep en Peuterbad zodat
+        // duidelijk is welke tekst bij welk bad hoort. Save/preview werken document-breed
+        // over alle [data-actie-sleutel]-rijen, dus de splitsing is puur presentatie.
+        const groepen = [
+            { titel: 'Diep / Ondiep', items: teksten.filter((t) => !this._isPeuterbad(t.actie_sleutel)) },
+            { titel: 'Peuterbad', items: teksten.filter((t) => this._isPeuterbad(t.actie_sleutel)) },
+        ];
 
-        box.querySelectorAll('[data-actie-sleutel]').forEach((rij) => {
-            this._verversPreview(rij);
-            rij.querySelector('.at-sjabloon').addEventListener('input', () => {
+        groepen.forEach((groep) => {
+            if (groep.items.length === 0) return;
+            const box = document.createElement('div');
+            box.className = 'categorie-box';
+            let html = `<h3>${groep.titel}</h3><table class="categorie-tabel">
+                <thead><tr><th>Actie</th><th>Tekst-sjabloon</th><th>Voorbeeld</th></tr></thead><tbody>`;
+            groep.items.forEach((t) => {
+                const omschrijving = t.omschrijving || t.actie_sleutel;
+                html += `<tr data-actie-sleutel="${t.actie_sleutel}">
+                    <td><b>${omschrijving}</b><br><code style="font-size:11px;color:#888;">${t.actie_sleutel}</code></td>
+                    <td><input type="text" class="at-sjabloon" style="width:100%;" value="${this._escape(t.sjabloon)}"></td>
+                    <td class="at-preview" style="font-size:12px;color:#555;"></td></tr>`;
+            });
+            html += '</tbody></table>';
+            box.innerHTML = html;
+            container.appendChild(box);
+
+            box.querySelectorAll('[data-actie-sleutel]').forEach((rij) => {
                 this._verversPreview(rij);
-                this.scheduleAutoSave();
+                rij.querySelector('.at-sjabloon').addEventListener('input', () => {
+                    this._verversPreview(rij);
+                    this.scheduleAutoSave();
+                });
             });
         });
     }

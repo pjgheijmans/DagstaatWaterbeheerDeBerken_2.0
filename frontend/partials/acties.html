@@ -1,0 +1,32 @@
+<div id="sectie-acties" style="display: none;">
+            <h2>Acties</h2>
+            <div class="subtab-nav">
+                <button class="subtab-btn actief" id="acties-subtab-drempelwaarden" onclick="wisselActiesSubtab('drempelwaarden')">Drempelwaarden</button>
+                <button class="subtab-btn" id="acties-subtab-teksten" onclick="wisselActiesSubtab('teksten')">Teksten</button>
+            </div>
+
+            <div id="acties-drempelwaarden-content">
+                <p style="font-size:13px;color:#666;margin:6px 0 12px;">
+                    Drempelwaarden die bepalen wanneer een actie wordt aangemaakt — bijvoorbeeld wanneer
+                    chloor of zwavelzuur besteld/bijgevuld moet worden. Gesplitst per bad-groep.
+                </p>
+                <div id="drempelwaardenGroepen"></div>
+                <div class="actie-container" style="justify-content: flex-start; min-height: 28px;">
+                    <button class="btn-centraal-opslaan" onclick="laadStandaardLimieten()">Standaardwaarden</button>
+                    <span id="drempelwaardenSaveStatus" style="font-size:14px; font-style:italic; margin-left:12px;"></span>
+                </div>
+            </div>
+
+            <div id="acties-teksten-content" style="display: none;">
+                <p style="font-size:13px;color:#666;margin:6px 0 12px;">
+                    Pas de formulering van de gegenereerde acties aan. Plaatshouders tussen accolades worden
+                    automatisch ingevuld: <code>{bad}</code> = badnaam, <code>{drempel}</code> = grenswaarde,
+                    <code>{waarde}</code> = gemeten waarde.
+                </p>
+                <div id="actieTekstenGroep"></div>
+                <div class="actie-container" style="justify-content: flex-start; min-height: 28px;">
+                    <button class="btn-centraal-opslaan" onclick="laadStandaardActieTeksten()">Standaardteksten</button>
+                    <span id="actieTekstenSaveStatus" style="font-size:14px; font-style:italic; margin-left:12px;"></span>
+                </div>
+            </div>
+        </div>

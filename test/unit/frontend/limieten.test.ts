@@ -64,7 +64,7 @@ describe('LimietenModule GROEPEN/LABELS consistentie', () => {
     it('elke parameter in een groep heeft een label', () => {
         const labels = LimietenModule.LABELS;
         const ontbrekend: string[] = [];
-        LimietenModule.GROEPEN.forEach((groep: any) => {
+        [...LimietenModule.GROEPEN, ...LimietenModule.DREMPEL_GROEPEN].forEach((groep: any) => {
             groep.params.forEach((p: string) => {
                 if (!labels[p]) ontbrekend.push(p);
             });
@@ -72,14 +72,24 @@ describe('LimietenModule GROEPEN/LABELS consistentie', () => {
         expect(ontbrekend).toEqual([]);
     });
 
-    it('bevat de nieuwe actie-drempels', () => {
-        const alleParams = LimietenModule.GROEPEN.flatMap((g: any) => g.params);
-        expect(alleParams).toEqual(
+    it('de actie-drempels staan in DREMPEL_GROEPEN (niet meer in GROEPEN)', () => {
+        const drempelParams = LimietenModule.DREMPEL_GROEPEN.flatMap((g: any) => g.params);
+        expect(drempelParams).toEqual(
             expect.arrayContaining([
+                'actie_chloor_min',
+                'actie_zwavelzuur_min',
                 'actie_gebonden_chloor_max',
                 'actie_chloor_peuterbad_min',
                 'actie_zwavelzuur_peuterbad_min',
             ]),
         );
+        // De Limieten-groepen bevatten geen actie_*-drempels meer.
+        const limietParams = LimietenModule.GROEPEN.flatMap((g: any) => g.params);
+        expect(limietParams.some((p: string) => p.startsWith('actie_'))).toBe(false);
+    });
+
+    it('splitst de drempelwaarden in Diep/Ondiep en Peuterbad', () => {
+        const titels = LimietenModule.DREMPEL_GROEPEN.map((g: any) => g.titel);
+        expect(titels).toEqual(['Diep / Ondiep', 'Peuterbad']);
     });
 });
