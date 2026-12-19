@@ -1,13 +1,13 @@
 # Element Design Specification (EDS)
 
-**Document ID:** EDS-DDZ-0.11
+**Document ID:** EDS-DDZ-0.12
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.11
+**Version:** 0.12
 **Status:** DRAFT
 **Date:** 2026-12-19
 **Author:** P. Heijmans
 **Approver:**
-**Parent EPS:** EPS-DDZ-0.14
+**Parent EPS:** EPS-DDZ-0.15
 
 > This EDS records _how_ the application is designed to satisfy the requirements in
 > EPS-DDZ-0.8. It is descriptive of the current implementation (not aspirational):
@@ -32,6 +32,7 @@
 | 0.9     | 2026-12-18 | P. Heijmans | Sample-data generator (EPS ADM-005): new `POST /api/database/voorbeelddata` (beheer-domein) → `DatabaseService`/`DatabaseRepository::genereerVoorbeelddata($van,$tot)`, which upserts smoothly-varying, in-range values (sine-based) per day across the server-fixed range into the measurement, consumption, verwarming, coordinator, daggegevens, checklist, dienst and logboek tables (all stamped `auteur = 'Voorbeelddata'`). A "Genereer voorbeelddata" button in a new Test-hulpmiddelen block on Database Beheer (`database.js` → single confirm; no logout). Covered by a `DatabaseController` unit test and a `DatabaseVoorbeelddataTest` integration test. Parent EPS → 0.10 |
 | 0.10    | 2026-12-18 | P. Heijmans | Coordinator doorzicht (EPS CO-001): the Diep/Ondiep helder/troebel dropdown is replaced by a **"Bodem zichtbaar"** checkbox (default unchecked). DB column `helderheid varchar(20)` → `bodem_zichtbaar tinyint(1)` in `metingen_coordinatoren`; carried through `CoordinatorenRepository` select/upsert, the database-export query and the sample-data generator; frontend render (`metingen.js`) + save (`opslaan.js`) send `bodem_zichtbaar` 1/0 (null for Peuterbad, which keeps "Gebruikt"). `coordinatorBlok.dom.test.ts` updated. Clean-DB change (no migration). Parent EPS → 0.13 |
 | 0.11    | 2026-12-19 | P. Heijmans | New **Acties** screen (UI-010b) with subtabs Drempelwaarden/Teksten (`wisselActiesSubtab`), replacing the standalone Actie-teksten screen. `LimietenModule` now renders the grenswaarden into `#limietenGroepen` and a new `DREMPEL_GROEPEN` (Diep/Ondiep + Peuterbad) into `#drempelwaardenGroepen`, sharing one `/api/limieten` save; status shows in both panels. The Teksten subtab (`ActieTekstenModule`) is likewise split into Diep/Ondiep + Peuterbad (`_isPeuterbad`). Action thresholds removed from the Limieten screen; `acties.html` partial added, `actieteksten.html` removed; `FrontendController` ORDER, nav + `AuthModule` rol (`actieteksten` → `acties`) updated. Frontend-only. Parent EPS → 0.14 |
+| 0.12    | 2026-12-19 | P. Heijmans | Heating-system actions (EPS #103, WB-006). The six boolean checkboxes become **three-state** statuses (OK=1 / Niet OK=0 / not-checked=NULL) for the 4 boilers + system pressure; `verwarming_visuele_controle` removed. `verwarmings_systeem_diep_ondiep` columns `BOOLEAN DEFAULT FALSE` → `TINYINT(1) NULL`; `VerbruikRepository::saveVerwarming` maps null/0/1; `getVerwarming` unchanged. `VerbruikService::saveVerwarming` now calls `ActiesRepository::genereerVerwarming`, which raises/clears the new `verwarming_service` action (bad = Diep, cause lists the Niet OK parts) via the editable `verwarming_service` template; `TakenService` treats it as an **Algemeen** facility-wide alarm. Frontend: `dagstaat.html` renders OK/Niet OK radios (`verbruik.js` `zet/leesVerwarmingStatus`, `verwarmingOnvolledig`/`verwarmingHeeftProbleem`); `metingen.js` wires the Verwarmingssysteem subtab into the completeness-dot and the ⚠ (from the open action), and caches the record for the page-tab dot. Export/upsert/sample-data drop the visual column. Clean-DB change (no migration). Parent EPS → 0.15 |
 
 ---
 
@@ -378,7 +379,8 @@ chip under the date selector records the two-person duty (WB-009).
   default to `display:none` in the partial so they don't flash before the actions load.
 - **Verbruik:** water (diep/ondiep/totaal), electricity (night/day), gas, flocculant,
   chemicals; each with a read-only daily-consumption (today − previous) cell.
-- **Verwarmingssysteem:** status/inspection checkboxes.
+- **Verwarmingssysteem:** per-part **OK / Niet OK** status (4 boilers + system pressure),
+  default neither (not-yet-checked); a Niet OK raises the `verwarming_service` action.
 - **Bezoekers:** today's count and cumulative-since-backwash (from coordinator data).
   Action `⚠`/`✓` markers attach to the relevant inputs; a ⚠ badge appears on the
   page tab, the Taken subtab and the subtab that holds a field with an open action.
@@ -724,6 +726,8 @@ sequenceDiagram
     S2->>VS: saveVerwarming(body, auteur)
     VS->>VR: saveVerwarming(...)
     VR-->>VS: new version metadata
+    VS->>AR: genereerVerwarming(datum, body)
+    AR-->>VS: verwarming_service action set/cleared
     VS-->>S1: response
     VS-->>S2: response
     A-->>V: both responses

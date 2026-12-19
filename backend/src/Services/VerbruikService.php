@@ -9,7 +9,8 @@ use Zwembad\Repositories\IVerbruikRepository;
 
 /**
  * Bedrijfslogica voor verbruik en verwarmingssysteem — port van VerbruikService.ts.
- * Triggert na het opslaan van verbruik de actiegeneratie (chemicaliën-voorraad).
+ * Triggert na het opslaan de actiegeneratie: verbruik → chemicaliën-voorraad,
+ * verwarming → 'bel serviceorganisatie' bij een Niet OK-onderdeel.
  */
 class VerbruikService implements IVerbruikService
 {
@@ -46,7 +47,9 @@ class VerbruikService implements IVerbruikService
     public function saveVerwarming(array $body, ?string $auteur): array
     {
         $versie = isset($body['versie']) && $body['versie'] !== null ? (int) $body['versie'] : null;
+        $resultaat = $this->verbruikRepo->saveVerwarming($body, $auteur, $versie);
+        $this->actiesRepo->genereerVerwarming($body['datum'], $body);
 
-        return $this->verbruikRepo->saveVerwarming($body, $auteur, $versie);
+        return $resultaat;
     }
 }

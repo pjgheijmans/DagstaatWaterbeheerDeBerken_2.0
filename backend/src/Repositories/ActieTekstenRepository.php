@@ -29,6 +29,7 @@ class ActieTekstenRepository implements IActieTekstenRepository
         ['actie_sleutel' => 'filter_spoelen_dagen', 'sjabloon' => 'Laatste spoelbeurt {bad} {waarde} dagen geleden > {drempel} dagen — Filter spoelen', 'omschrijving' => 'Te lang geleden sinds laatste spoelbeurt'],
         ['actie_sleutel' => 'filter_spoelen_gebonden', 'sjabloon' => 'Gebonden chloor {bad} {waarde} > {drempel} mg/l — Filter spoelen', 'omschrijving' => 'Coördinator: gebonden chloor te hoog'],
         ['actie_sleutel' => 'peuterbad_leeglaten', 'sjabloon' => 'Peuterbad is vandaag gebruikt — Peuterbad water leeglaten', 'omschrijving' => 'Na gebruik leeglaten'],
+        ['actie_sleutel' => 'verwarming_service', 'sjabloon' => 'Verwarmingssysteem: {onderdelen} niet OK — Bel de serviceorganisatie', 'omschrijving' => 'Verwarmingssysteem: onderdeel niet OK'],
     ];
 
     public function __construct(private PDO $pdo)

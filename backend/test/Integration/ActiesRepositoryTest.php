@@ -56,6 +56,49 @@ final class ActiesRepositoryTest extends IntegrationTestCase
         self::assertSame(0, $this->vindActie($repo->getActies(self::D1), 'filter_spoelen_druk', 'Diep')['opgelost']);
     }
 
+    public function testGenereerVerwarmingServiceActie(): void
+    {
+        $repo = $this->repo();
+
+        // Eén onderdeel op Niet OK (0) → 'verwarming_service'-actie op Diep.
+        $repo->genereerVerwarming(self::D1, [
+            'verwarming_status_1' => 1,
+            'verwarming_status_2' => 1,
+            'verwarming_status_3' => 0, // Ketel 3 niet OK
+            'verwarming_status_4' => 1,
+            'verwarming_druk_ok' => 1,
+        ]);
+        $actie = $this->vindActie($repo->getActies(self::D1), 'verwarming_service', 'Diep');
+        self::assertNotNull($actie);
+        self::assertStringContainsString('Ketel 3', $actie['beschrijving']);
+        self::assertStringContainsString('serviceorganisatie', $actie['beschrijving']);
+
+        // Alles weer OK → de (open) actie wordt verwijderd.
+        $repo->genereerVerwarming(self::D1, [
+            'verwarming_status_1' => 1,
+            'verwarming_status_2' => 1,
+            'verwarming_status_3' => 1,
+            'verwarming_status_4' => 1,
+            'verwarming_druk_ok' => 1,
+        ]);
+        self::assertNull($this->vindActie($repo->getActies(self::D1), 'verwarming_service', 'Diep'));
+    }
+
+    public function testGenereerVerwarmingNegeertNietGecontroleerdeOnderdelen(): void
+    {
+        $repo = $this->repo();
+
+        // Alles null (net opgeslagen, niets gecontroleerd) → geen actie (geen vals alarm).
+        $repo->genereerVerwarming(self::D1, [
+            'verwarming_status_1' => null,
+            'verwarming_status_2' => null,
+            'verwarming_status_3' => null,
+            'verwarming_status_4' => null,
+            'verwarming_druk_ok' => null,
+        ]);
+        self::assertNull($this->vindActie($repo->getActies(self::D1), 'verwarming_service', 'Diep'));
+    }
+
     /** @param array<int,array<string,mixed>> $acties */
     private function vindActie(array $acties, string $type, string $badNaam): ?array
     {

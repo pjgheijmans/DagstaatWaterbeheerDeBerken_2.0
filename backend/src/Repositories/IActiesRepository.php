@@ -31,6 +31,12 @@ interface IActiesRepository
     /** @param array<string,mixed> $body */
     public function genereerVerbruik(string $datum, array $body): void;
 
+    /**
+     * Genereer de 'bel serviceorganisatie'-actie voor het verwarmingssysteem: aan
+     * zodra één onderdeel op Niet OK (0) staat, anders weg. @param array<string,mixed> $body
+     */
+    public function genereerVerwarming(string $datum, array $body): void;
+
     public function genereerBezoekers(string $datum, mixed $bezoekersVandaag): void;
 
     /** @return array<string,float> Totalen per bad (sleutel = bad-naam in kleine letters). */

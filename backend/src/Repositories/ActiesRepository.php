@@ -197,6 +197,41 @@ class ActiesRepository implements IActiesRepository
         }
     }
 
+    public function genereerVerwarming(string $datum, array $body): void
+    {
+        $bad = $this->pdo->query("SELECT id FROM baden WHERE naam = 'Diep'")->fetch();
+        if ($bad === false) {
+            return;
+        }
+        $badId = (int) $bad['id'];
+        $t = $this->actieTekstenRepo->getSjablonen();
+
+        // Onderdelen die expliciet op Niet OK (0) staan. null = nog niet gecontroleerd
+        // en genereert dus géén actie (voorkomt een vals alarm op een lege, net-
+        // opgeslagen dag).
+        $onderdelen = [
+            'verwarming_status_1' => 'Ketel 1',
+            'verwarming_status_2' => 'Ketel 2',
+            'verwarming_status_3' => 'Ketel 3',
+            'verwarming_status_4' => 'Ketel 4',
+            'verwarming_druk_ok' => 'Systeemdruk',
+        ];
+        $nietOk = [];
+        foreach ($onderdelen as $sleutel => $label) {
+            if (self::isNietOk($body[$sleutel] ?? null)) {
+                $nietOk[] = $label;
+            }
+        }
+
+        $this->stelIn(
+            $badId,
+            $datum,
+            'verwarming_service',
+            $this->tekst($t, 'verwarming_service', ['onderdelen' => implode(', ', $nietOk)]),
+            $nietOk !== [],
+        );
+    }
+
     public function genereerBezoekers(string $datum, mixed $bezoekersVandaag): void
     {
         $d = $this->laadDrempelwaarden();
@@ -388,6 +423,16 @@ class ActiesRepository implements IActiesRepository
         }
 
         return $d;
+    }
+
+    /** Een verwarmingsonderdeel staat op Niet OK als de waarde expliciet 0 is (null = niet gecontroleerd). */
+    private static function isNietOk(mixed $v): bool
+    {
+        if ($v === null || $v === '') {
+            return false;
+        }
+
+        return (int) $v === 0;
     }
 
     /** parseFloat-equivalent: numeriek (incl. `,`-decimaal) → float, anders NAN. */

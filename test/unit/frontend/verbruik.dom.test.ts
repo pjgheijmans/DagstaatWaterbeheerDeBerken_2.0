@@ -76,3 +76,57 @@ describe('VerbruikModule.laadEnBerekenVerbruik (Diep/Ondiep)', () => {
         expect((document.getElementById('gas-verbruik') as HTMLInputElement).value).toBe('-');
     });
 });
+
+describe('VerbruikModule verwarming-status (drietoestand OK/Niet OK)', () => {
+    const radiopaar = (naam: string) =>
+        `<input type="radio" name="${naam}" value="1"><input type="radio" name="${naam}" value="0">`;
+
+    beforeEach(() => {
+        document.body.innerHTML = VerbruikModule.VERWARMING_VELDEN.map((v: string) =>
+            radiopaar(v.replace('verwarming_status_', 'systeem-status-').replace('verwarming_druk_ok', 'systeem-druk-ok')),
+        ).join('');
+    });
+
+    it('zet/leest OK (1), Niet OK (0) en niets (null)', () => {
+        VerbruikModule.zetVerwarmingStatus('systeem-status-1', 1);
+        VerbruikModule.zetVerwarmingStatus('systeem-status-2', 0);
+        // systeem-status-3 blijft ongemoeid (beide uit)
+        expect(VerbruikModule.leesVerwarmingStatus('systeem-status-1')).toBe(1);
+        expect(VerbruikModule.leesVerwarmingStatus('systeem-status-2')).toBe(0);
+        expect(VerbruikModule.leesVerwarmingStatus('systeem-status-3')).toBeNull();
+    });
+
+    it('null/undefined laat beide radios uit', () => {
+        VerbruikModule.zetVerwarmingStatus('systeem-status-1', 1);
+        VerbruikModule.zetVerwarmingStatus('systeem-status-1', null);
+        expect(VerbruikModule.leesVerwarmingStatus('systeem-status-1')).toBeNull();
+    });
+
+    it('verwarmingOnvolledig: true zolang één onderdeel nog niet gecontroleerd is', () => {
+        const vol: any = {
+            verwarming_status_1: 1,
+            verwarming_status_2: 1,
+            verwarming_status_3: 0,
+            verwarming_status_4: 1,
+            verwarming_druk_ok: 1,
+        };
+        expect(VerbruikModule.verwarmingOnvolledig(vol)).toBe(false);
+        expect(VerbruikModule.verwarmingOnvolledig({ ...vol, verwarming_druk_ok: null })).toBe(true);
+        expect(VerbruikModule.verwarmingOnvolledig({})).toBe(true);
+    });
+
+    it('verwarmingHeeftProbleem: alleen een expliciete Niet OK (0) telt, null niet', () => {
+        expect(
+            VerbruikModule.verwarmingHeeftProbleem({
+                verwarming_status_1: 1,
+                verwarming_status_2: 1,
+                verwarming_status_3: 1,
+                verwarming_status_4: 1,
+                verwarming_druk_ok: 1,
+            }),
+        ).toBe(false);
+        expect(VerbruikModule.verwarmingHeeftProbleem({ verwarming_status_3: 0 })).toBe(true);
+        // Alles leeg (net geladen, niets gecontroleerd) is géén probleem.
+        expect(VerbruikModule.verwarmingHeeftProbleem({})).toBe(false);
+    });
+});

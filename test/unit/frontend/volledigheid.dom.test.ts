@@ -58,6 +58,15 @@ function vul(velden: Record<string, string>) {
     }
 }
 
+// name-attributen van de 5 verwarmingsonderdelen (4 ketels + systeemdruk).
+const VERWARMING_NAMEN = [
+    'systeem-status-1',
+    'systeem-status-2',
+    'systeem-status-3',
+    'systeem-status-4',
+    'systeem-druk-ok',
+];
+
 describe('Grote baden — volledigheids-markering op subtabs', () => {
     function zetDom() {
         const meet = ['diep', 'ondiep']
@@ -65,11 +74,15 @@ describe('Grote baden — volledigheids-markering op subtabs', () => {
             .join('');
         const kath = KATH_IDS.map((id) => `<input id="${id}">`).join('');
         const verbruik = VERBRUIK_IDS.map((id) => `<input id="${id}">`).join('');
+        const verwarming = VERWARMING_NAMEN.map(
+            (n) => `<input type="radio" name="${n}" value="1"><input type="radio" name="${n}" value="0">`,
+        ).join('');
         document.body.innerHTML = `
             <button id="tab-grote-baden">Diep / Ondiep</button>
             <button id="subtab-meetwaarden">Meetwaarden</button>
             <button id="subtab-verbruik">Verbruik</button>
-            ${meet}${kath}${verbruik}`;
+            <button id="subtab-verwarmingssysteem">Verwarmingssysteem</button>
+            ${meet}${kath}${verbruik}${verwarming}`;
     }
     const alleMeet = () =>
         Object.fromEntries([
@@ -77,6 +90,8 @@ describe('Grote baden — volledigheids-markering op subtabs', () => {
             ...KATH_IDS.map((id) => [id, '1']),
         ]);
     const alleVerbruik = () => Object.fromEntries(VERBRUIK_IDS.map((id) => [id, '1']));
+    // Zet alle verwarmingsonderdelen op OK (anders houdt de pagina-tab z'n bolletje).
+    const alleVerwarmingOk = () => VERWARMING_NAMEN.forEach((n) => VerbruikModule.zetVerwarmingStatus(n, 1));
 
     beforeEach(zetDom);
 
@@ -89,15 +104,38 @@ describe('Grote baden — volledigheids-markering op subtabs', () => {
 
     it('alles volledig → ook de pagina-tab is schoon', () => {
         vul({ ...alleMeet(), ...alleVerbruik() });
+        alleVerwarmingOk();
         new MetingenModule(maakApp('grote-baden')).werkVolledigheidBij();
         expect(heeftMarker('tab-grote-baden')).toBe(false);
     });
 
     it('alleen Verbruik onvolledig → pagina-tab houdt de markering', () => {
         vul(alleMeet());
+        alleVerwarmingOk();
         new MetingenModule(maakApp('grote-baden')).werkVolledigheidBij();
         expect(heeftMarker('subtab-meetwaarden')).toBe(false);
         expect(heeftMarker('tab-grote-baden')).toBe(true);
+    });
+
+    it('Verwarmingssysteem onvolledig (niet gecontroleerd) → bolletje op subtab én pagina-tab', () => {
+        vul({ ...alleMeet(), ...alleVerbruik() });
+        // Verwarming niet ingevuld gelaten.
+        new MetingenModule(maakApp('grote-baden')).werkVolledigheidBij();
+        expect(heeftMarker('subtab-verwarmingssysteem')).toBe(true);
+        expect(heeftMarker('tab-grote-baden')).toBe(true);
+    });
+
+    it('Verwarmingssysteem volledig OK → subtab schoon', () => {
+        alleVerwarmingOk();
+        new MetingenModule(maakApp('grote-baden')).werkVolledigheidBij();
+        expect(heeftMarker('subtab-verwarmingssysteem')).toBe(false);
+    });
+
+    it('Een Niet OK telt als ingevuld → geen volledigheids-bolletje op de verwarming-subtab', () => {
+        VERWARMING_NAMEN.forEach((n) => VerbruikModule.zetVerwarmingStatus(n, 1));
+        VerbruikModule.zetVerwarmingStatus('systeem-status-2', 0); // Ketel 2 Niet OK
+        new MetingenModule(maakApp('grote-baden')).werkVolledigheidBij();
+        expect(heeftMarker('subtab-verwarmingssysteem')).toBe(false);
     });
 
     it('alleen Meetwaarden volledig → markering verdwijnt daar, blijft op Verbruik', () => {
@@ -231,6 +269,13 @@ describe('Andere pagina-tab uit gecachte data (correct vanaf het laden)', () => 
         chemicalien_chloor: '1',
         chemicalien_zwavelzuur: '1',
     };
+    const volledigVerwarming = {
+        verwarming_status_1: 1,
+        verwarming_status_2: 1,
+        verwarming_status_3: 1,
+        verwarming_status_4: 1,
+        verwarming_druk_ok: 1,
+    };
 
     it('op Diep/Ondiep: volledige Peuterbad-data → geen bolletje op de Peuterbad-tab', () => {
         const app = maakApp('grote-baden', { gecachteData: [volledigePeuterRij] });
@@ -244,13 +289,24 @@ describe('Andere pagina-tab uit gecachte data (correct vanaf het laden)', () => 
         expect(heeftMarker('tab-peuterbad')).toBe(true);
     });
 
-    it('op Peuterbad: volledige Diep/Ondiep-data + verbruik → geen bolletje op de Diep/Ondiep-tab', () => {
+    it('op Peuterbad: volledige Diep/Ondiep-data + verbruik + verwarming → geen bolletje op de Diep/Ondiep-tab', () => {
         const app = maakApp('peuterbad', {
             gecachteData: volledigeGroteRijen,
             gecachteVerbruik: volledigVerbruik,
+            gecachteVerwarming: volledigVerwarming,
         });
         new MetingenModule(app).werkVolledigheidBij();
         expect(heeftMarker('tab-grote-baden')).toBe(false);
+    });
+
+    it('op Peuterbad: verwarming niet gecontroleerd → bolletje op de Diep/Ondiep-tab', () => {
+        const app = maakApp('peuterbad', {
+            gecachteData: volledigeGroteRijen,
+            gecachteVerbruik: volledigVerbruik,
+            gecachteVerwarming: {},
+        });
+        new MetingenModule(app).werkVolledigheidBij();
+        expect(heeftMarker('tab-grote-baden')).toBe(true);
     });
 
     it('op Peuterbad: meetwaarden compleet maar verbruik onvolledig → bolletje op de Diep/Ondiep-tab', () => {

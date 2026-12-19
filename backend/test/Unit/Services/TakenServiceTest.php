@@ -96,4 +96,20 @@ final class TakenServiceTest extends TestCase
         self::assertSame('Chloor bestellen', $item['label']); // handeling = deel na " — "
         self::assertSame(['type' => 'actie', 'ids' => [9]], $item['bron']);
     }
+
+    public function testVerwarmingServiceIsAlgemeenAlarm(): void
+    {
+        $acties = [[
+            'id' => 12, 'bad_naam' => 'Diep', 'actie_type' => 'verwarming_service',
+            'beschrijving' => 'Verwarmingssysteem: Ketel 3 niet OK — Bel de serviceorganisatie',
+            'opgelost' => 0, 'opgelost_op' => null, 'opgelost_door' => null,
+        ]];
+        $items = $this->maakService([], $acties)->getTaken('2026-06-26');
+        $item = $this->vindItem($items, 'actie:12');
+
+        self::assertSame('verplicht', $item['categorie']);
+        self::assertSame('Algemeen', $item['gebied']); // facility-breed type
+        self::assertSame('Bel de serviceorganisatie', $item['label']); // handeling na " — "
+        self::assertStringContainsString('Ketel 3 niet OK', $item['reden']);
+    }
 }
