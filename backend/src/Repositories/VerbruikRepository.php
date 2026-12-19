@@ -67,20 +67,20 @@ class VerbruikRepository implements IVerbruikRepository
 
     public function saveVerwarming(array $data, ?string $auteur, ?int $verwachteVersie): array
     {
-        // Checkbox-velden naar 0/1, net als de bool()-helper in de Node-repo.
-        $bool = static fn (mixed $v): int => ($v === true || $v === 1 || $v === '1') ? 1 : 0;
+        // Drietoestand-status: 1 = OK, 0 = Niet OK, null = nog niet gecontroleerd.
+        // Een ontbrekende/lege waarde blijft null (geen actie, wel "nog in te vullen").
+        $tri = static fn (mixed $v): ?int => ($v === null || $v === '') ? null : ((int) $v === 1 ? 1 : 0);
 
         return Optimistisch::opslaan(
             $this->pdo,
             'verwarmings_systeem_diep_ondiep',
             ['datum' => $data['datum']],
             [
-                'verwarming_status_1' => $bool($data['verwarming_status_1'] ?? null),
-                'verwarming_status_2' => $bool($data['verwarming_status_2'] ?? null),
-                'verwarming_status_3' => $bool($data['verwarming_status_3'] ?? null),
-                'verwarming_status_4' => $bool($data['verwarming_status_4'] ?? null),
-                'verwarming_druk_ok' => $bool($data['verwarming_druk_ok'] ?? null),
-                'verwarming_visuele_controle' => $bool($data['verwarming_visuele_controle'] ?? null),
+                'verwarming_status_1' => $tri($data['verwarming_status_1'] ?? null),
+                'verwarming_status_2' => $tri($data['verwarming_status_2'] ?? null),
+                'verwarming_status_3' => $tri($data['verwarming_status_3'] ?? null),
+                'verwarming_status_4' => $tri($data['verwarming_status_4'] ?? null),
+                'verwarming_druk_ok' => $tri($data['verwarming_druk_ok'] ?? null),
             ],
             $auteur,
             $verwachteVersie,

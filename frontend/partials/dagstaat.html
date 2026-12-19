@@ -188,18 +188,33 @@
                 <div id="subtab-verwarmingssysteem-content" style="display: none;">
                     <div class="categorie-box" id="categorie-verwarmingssysteem">
                         <h3>Verwarmingssysteem</h3>
-                        <fieldset style="border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 16px 14px; margin-bottom: 14px; display: inline-block;">
-                            <legend style="font-weight: 600; font-size: 14px; padding: 0 8px; color: #333;">Ketel status</legend>
-                            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                                <label class="checkbox-item"><input type="checkbox" id="systeem-status-1"> Ketel 1 ok</label>
-                                <label class="checkbox-item"><input type="checkbox" id="systeem-status-2"> Ketel 2 ok</label>
-                                <label class="checkbox-item"><input type="checkbox" id="systeem-status-3"> Ketel 3 ok</label>
-                                <label class="checkbox-item"><input type="checkbox" id="systeem-status-4"> Ketel 4 ok</label>
+                        <fieldset class="verwarming-fieldset">
+                            <legend>Ketel status</legend>
+                            <div class="verwarming-check" data-verwarming="verwarming_status_1">
+                                <span class="verwarming-label">Ketel 1</span>
+                                <label class="radio-ok"><input type="radio" name="systeem-status-1" value="1"> OK</label>
+                                <label class="radio-niet-ok"><input type="radio" name="systeem-status-1" value="0"> Niet OK</label>
+                            </div>
+                            <div class="verwarming-check" data-verwarming="verwarming_status_2">
+                                <span class="verwarming-label">Ketel 2</span>
+                                <label class="radio-ok"><input type="radio" name="systeem-status-2" value="1"> OK</label>
+                                <label class="radio-niet-ok"><input type="radio" name="systeem-status-2" value="0"> Niet OK</label>
+                            </div>
+                            <div class="verwarming-check" data-verwarming="verwarming_status_3">
+                                <span class="verwarming-label">Ketel 3</span>
+                                <label class="radio-ok"><input type="radio" name="systeem-status-3" value="1"> OK</label>
+                                <label class="radio-niet-ok"><input type="radio" name="systeem-status-3" value="0"> Niet OK</label>
+                            </div>
+                            <div class="verwarming-check" data-verwarming="verwarming_status_4">
+                                <span class="verwarming-label">Ketel 4</span>
+                                <label class="radio-ok"><input type="radio" name="systeem-status-4" value="1"> OK</label>
+                                <label class="radio-niet-ok"><input type="radio" name="systeem-status-4" value="0"> Niet OK</label>
                             </div>
                         </fieldset>
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <label class="checkbox-item"><input type="checkbox" id="systeem-druk-ok"> Systeem druk ok</label>
-                            <label class="checkbox-item"><input type="checkbox" id="visuele-inspectie"> Visuele inspectie</label>
+                        <div class="verwarming-check" data-verwarming="verwarming_druk_ok">
+                            <span class="verwarming-label">Systeemdruk</span>
+                            <label class="radio-ok"><input type="radio" name="systeem-druk-ok" value="1"> OK</label>
+                            <label class="radio-niet-ok"><input type="radio" name="systeem-druk-ok" value="0"> Niet OK</label>
                         </div>
                     </div>
                 </div>

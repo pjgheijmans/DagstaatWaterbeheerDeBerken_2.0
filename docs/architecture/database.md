@@ -102,12 +102,11 @@ erDiagram
     VERWARMINGS_SYSTEEM {
         int id PK
         date datum
-        boolean verwarming_status_1
-        boolean verwarming_status_2
-        boolean verwarming_status_3
-        boolean verwarming_status_4
-        boolean verwarming_druk_ok
-        boolean verwarming_visuele_controle
+        tinyint verwarming_status_1
+        tinyint verwarming_status_2
+        tinyint verwarming_status_3
+        tinyint verwarming_status_4
+        tinyint verwarming_druk_ok
         int versie
         varchar auteur
         timestamp bijgewerkt_op

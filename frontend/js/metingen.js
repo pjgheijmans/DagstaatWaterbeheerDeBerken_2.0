@@ -366,6 +366,13 @@ class MetingenModule {
             Object.values(MetingenModule.ACTIE_SUBTAB_KNOP).forEach((knop) =>
                 this._zetSubtabActieMarker(knop, subtabsMetActie.has(knop)),
             );
+            // Verwarmingssysteem heeft geen per-veld-indicator (de 'Niet OK'-keuze toont
+            // het probleem zelf); de subtab krijgt de ⚠ rechtstreeks uit de open
+            // verwarming_service-actie.
+            this._zetSubtabActieMarker(
+                'subtab-verwarmingssysteem',
+                open.some((a) => a.actie_type === 'verwarming_service'),
+            );
             gesloten.forEach((actie) => {
                 (veldKaart[`${actie.actie_type}|${actie.bad_naam}`] || []).forEach((inputId) => {
                     const input = document.getElementById(inputId);
@@ -433,9 +440,18 @@ class MetingenModule {
                 ? this._peuterbadOnvolledigUitDom()
                 : this._peuterbadOnvolledigUitData();
 
+        // Verwarmingssysteem (hoort bij de Diep/Ondiep-pagina): op de grote-baden-pagina
+        // live uit de DOM, anders uit de gecachte data.
+        const verwarmingPayload =
+            huidigeBadPagina === 'grote-baden'
+                ? this._verwarmingUitDom()
+                : this.app.state.gecachteVerwarming || {};
+        const verwarmingOnvolledig = VerbruikModule.verwarmingOnvolledig(verwarmingPayload);
+
         if (huidigeBadPagina === 'grote-baden') {
             this._zetVolledigheidMarker('subtab-meetwaarden', grote.meet);
             this._zetVolledigheidMarker('subtab-verbruik', grote.verbruik);
+            this._zetVolledigheidMarker('subtab-verwarmingssysteem', verwarmingOnvolledig);
         } else if (huidigeBadPagina === 'peuterbad') {
             // Meetwaarden en Verbruik zitten nu in één subtab: bolletje als één van beide
             // nog onvolledig is.
@@ -445,8 +461,22 @@ class MetingenModule {
             );
         }
         // Pagina-tabs voor beide baden — net als de actie-⚠ altijd actueel.
-        this._zetVolledigheidMarker('tab-grote-baden', grote.meet || grote.verbruik);
+        this._zetVolledigheidMarker(
+            'tab-grote-baden',
+            grote.meet || grote.verbruik || verwarmingOnvolledig,
+        );
         this._zetVolledigheidMarker('tab-peuterbad', peuter.meet || peuter.verbruik);
+    }
+
+    /** Verwarmingsstatus live uit de DOM (OK/Niet OK-radio's). @returns {Object.<string,?number>} */
+    _verwarmingUitDom() {
+        return {
+            verwarming_status_1: VerbruikModule.leesVerwarmingStatus('systeem-status-1'),
+            verwarming_status_2: VerbruikModule.leesVerwarmingStatus('systeem-status-2'),
+            verwarming_status_3: VerbruikModule.leesVerwarmingStatus('systeem-status-3'),
+            verwarming_status_4: VerbruikModule.leesVerwarmingStatus('systeem-status-4'),
+            verwarming_druk_ok: VerbruikModule.leesVerwarmingStatus('systeem-druk-ok'),
+        };
     }
 
     /** Normaliseer een data-waarde: lege string/undefined → null (0 en "0" blijven). */

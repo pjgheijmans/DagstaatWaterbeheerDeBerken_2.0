@@ -32,7 +32,7 @@ class DatabaseRepository implements IDatabaseRepository
         'coordinatoren_daggegevens' => 'SELECT datum, lucht_temperatuur, bezoekers_vandaag, auteur FROM coordinatoren_daggegevens ORDER BY datum DESC',
         'waterbeheer_dienst' => 'SELECT datum, dienst_1, dienst_2 FROM waterbeheer_dienst ORDER BY datum DESC',
         'verbruik_diep_ondiep' => 'SELECT datum, Flocculant, water_diep, water_ondiep, water_totaal, elektriciteit_nacht, elektriciteit_dag, gas, chemicalien_chloor, chemicalien_zwavelzuur FROM verbruik_diep_ondiep ORDER BY datum DESC',
-        'verwarmings_systeem_diep_ondiep' => 'SELECT datum, verwarming_status_1, verwarming_status_2, verwarming_status_3, verwarming_status_4, verwarming_druk_ok, verwarming_visuele_controle FROM verwarmings_systeem_diep_ondiep ORDER BY datum DESC',
+        'verwarmings_systeem_diep_ondiep' => 'SELECT datum, verwarming_status_1, verwarming_status_2, verwarming_status_3, verwarming_status_4, verwarming_druk_ok FROM verwarmings_systeem_diep_ondiep ORDER BY datum DESC',
         'acties' => 'SELECT a.id, b.naam AS bad_naam, a.datum, a.beschrijving, a.actie_type, a.opgelost, a.opgelost_op, a.created_at FROM acties a JOIN baden b ON a.bad_id = b.id ORDER BY a.datum DESC',
         // Expliciete kolomlijst: NOOIT de wachtwoord-hash exporteren (de SELECT *-fallback
         // zou dat wél doen). Rollen zitten in gebruiker_rollen, niet hier.
@@ -153,7 +153,7 @@ class DatabaseRepository implements IDatabaseRepository
         ]);
         $verwarming = $upsert('verwarmings_systeem_diep_ondiep', [
             'datum', 'verwarming_status_1', 'verwarming_status_2', 'verwarming_status_3',
-            'verwarming_status_4', 'verwarming_druk_ok', 'verwarming_visuele_controle', 'auteur',
+            'verwarming_status_4', 'verwarming_druk_ok', 'auteur',
         ]);
         $coord = $upsert('metingen_coordinatoren', [
             'bad_id', 'datum', 'tijdstip', 'auteur', 'ph_waarde', 'chloor_waarde',
@@ -238,9 +238,9 @@ class DatabaseRepository implements IDatabaseRepository
                 $auteur,
             ]);
 
-            // ── Verwarmingssysteem (meestal alles ok) ───────────────────────
-            $ok = ($i % 11 === 0) ? 0 : 1; // af en toe een storing
-            $verwarming->execute([$datum, 1, 1, $ok, 1, 1, 1, $auteur]);
+            // ── Verwarmingssysteem (drietoestand: 1 = OK, 0 = Niet OK) ──────
+            $ok = ($i % 11 === 0) ? 0 : 1; // af en toe een storing (Niet OK)
+            $verwarming->execute([$datum, 1, 1, $ok, 1, 1, $auteur]);
 
             // ── Coördinatoren-metingen (één blok per dag, per bad) ──────────
             foreach ([$diepId, $ondiepId, $peuterId] as $k => $badId) {

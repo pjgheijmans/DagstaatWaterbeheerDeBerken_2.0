@@ -269,16 +269,19 @@ CREATE TABLE IF NOT EXISTS verbruik_diep_ondiep (
     bijgewerkt_op TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Verwarmingssysteem: ketelstatus en inspecties
+-- Verwarmingssysteem: status per onderdeel (4 ketels + systeemdruk).
+-- Elk onderdeel is een drietoestand-status: NULL = nog niet gecontroleerd,
+-- 1 = OK, 0 = Niet OK. Een Niet OK (0) genereert de actie 'bel serviceorganisatie';
+-- NULL (standaard) genereert nooit een actie, maar toont wel het "nog in te
+-- vullen"-bolletje op de tab.
 CREATE TABLE IF NOT EXISTS verwarmings_systeem_diep_ondiep (
     id INT AUTO_INCREMENT PRIMARY KEY,
     datum DATE NOT NULL UNIQUE,
-    verwarming_status_1 BOOLEAN DEFAULT FALSE,
-    verwarming_status_2 BOOLEAN DEFAULT FALSE,
-    verwarming_status_3 BOOLEAN DEFAULT FALSE,
-    verwarming_status_4 BOOLEAN DEFAULT FALSE,
-    verwarming_druk_ok BOOLEAN DEFAULT FALSE,
-    verwarming_visuele_controle BOOLEAN DEFAULT FALSE,
+    verwarming_status_1 TINYINT(1) NULL,
+    verwarming_status_2 TINYINT(1) NULL,
+    verwarming_status_3 TINYINT(1) NULL,
+    verwarming_status_4 TINYINT(1) NULL,
+    verwarming_druk_ok TINYINT(1) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     versie INT NOT NULL DEFAULT 0,
