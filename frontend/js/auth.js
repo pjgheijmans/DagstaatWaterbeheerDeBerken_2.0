@@ -79,7 +79,7 @@ class AuthModule {
             coordinatoren: 'coordinator',
             trendanalyse: 'waterbeheer',
             limieten: 'beheer',
-            actieteksten: 'beheer',
+            acties: 'beheer',
             gebruikers: 'beheer',
             rollen: 'beheer',
             database: 'beheer',
@@ -93,7 +93,7 @@ class AuthModule {
             'waterbeheer',
             'coordinatoren',
             'limieten',
-            'actieteksten',
+            'acties',
             'gebruikers',
             'rollen',
             'database',
@@ -150,8 +150,8 @@ class AuthModule {
         document.getElementById('sectie-dagstaat').style.display = isDagstaat ? 'block' : 'none';
         document.getElementById('sectie-limieten').style.display =
             rol === 'limieten' ? 'block' : 'none';
-        document.getElementById('sectie-actieteksten').style.display =
-            rol === 'actieteksten' ? 'block' : 'none';
+        document.getElementById('sectie-acties').style.display =
+            rol === 'acties' ? 'block' : 'none';
         document.getElementById('sectie-gebruikers').style.display =
             rol === 'gebruikers' ? 'block' : 'none';
         document.getElementById('sectie-rollen').style.display =
@@ -195,7 +195,9 @@ class AuthModule {
             this.app.configuratie.laad();
         } else if (rol === 'limieten') {
             this.app.limieten.laadLimietenVanServer();
-        } else if (rol === 'actieteksten') {
+        } else if (rol === 'acties') {
+            // Drempelwaarden komen uit de limieten-opslag; teksten uit actie-teksten.
+            this.app.limieten.laadLimietenVanServer();
             this.app.actieteksten.laadVanServer();
         } else if (rol === 'trendanalyse') {
             this.app.trend.initTrendDatums();

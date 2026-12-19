@@ -1,10 +1,10 @@
 # Element Performance Specification (EPS)
 
-**Document ID:** EPS-DDZ-0.13
+**Document ID:** EPS-DDZ-0.14
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.13
+**Version:** 0.14
 **Status:** DRAFT
-**Date:** 2026-12-18
+**Date:** 2026-12-19
 **Author:** P. Heijmans
 **Approver:**
 
@@ -35,6 +35,7 @@
 | 0.11    | 2026-12-18 | P. Heijmans | Default limit tweaks (`LimietenRepository` seed + Appendix A): pH lower limit 6.80 → **7.00**; `chloor_waarde` upper limit 1.50 → **5.00**; gebonden-chloor action threshold (`actie_gebonden_chloor_max`) 1.00 → **0.60**; `chloor_vrij` (coordinator free chlorine) aligned with `chloor_waarde` at 0.50 – **5.00**; `chloor_totaal` upper limit 3.50 → **5.60** (= free 5.0 + combined 0.6). Affects new installs and "Maak nieuwe database"; existing stored limits are unchanged. |
 | 0.12    | 2026-12-18 | P. Heijmans | Follow-up on 0.11: the coordinator combined-chlorine **measurement** limit `chloor_gebonden` upper bound 3.50 → **0.60**, aligning it with the gebonden-chloor requirement (≤ 0.6). The stored limits in the running database were updated to match the new 0.11/0.12 defaults. |
 | 0.13    | 2026-12-18 | P. Heijmans | CO-001: the coordinator water-clarity field changed from a helder/troebel label to **"bodem zichtbaar"** (bottom visible), reflecting the legal doorzicht requirement — a yes/no **checkbox** (default off) instead of a dropdown. DB column `helderheid (varchar)` → `bodem_zichtbaar (tinyint 1/0)`; Appendix A updated. Realisation in the EDS (→ 0.10). |
+| 0.14    | 2026-12-19 | P. Heijmans | #102: the action thresholds moved out of the Limieten screen into a new **Acties** screen (UI-010b, replacing the standalone Actie-teksten tab) with subtabs **Drempelwaarden** and **Teksten**. Both subtabs are split into **Diep / Ondiep** and **Peuterbad** groups so the chlorine/acid order thresholds and action texts are clearly attributable per pool; the Peuterbad threshold labels and action-text names drop the redundant "Peuterbad" word (the action-text templates themselves keep it). UI/navigation + labels only — endpoints, thresholds and action logic unchanged. Realisation in the EDS (→ 0.11). |
 
 ---
 
@@ -341,8 +342,8 @@ settings can be added without schema changes.
 | UI-007  | Coördinatoren → Checklist   | CO      | Coördinator, Administrator    |
 | UI-008  | Coördinatoren → Daggegevens | CO      | Coördinator, Administrator    |
 | UI-009  | Coördinatoren → Logboek     | CO      | Coördinator, Administrator    |
-| UI-010  | Limieten                    | LIM     | Administrator                 |
-| UI-010b | Actie-teksten               | ACT/LIM | Administrator                 |
+| UI-010  | Limieten (grenswaarden)     | LIM     | Administrator                 |
+| UI-010b | Acties → Drempelwaarden / Teksten | ACT/LIM | Administrator           |
 | UI-011  | Gebruikers Beheer           | ADM     | Administrator                 |
 | UI-012  | Database Beheer             | ADM     | Administrator                 |
 | UI-013  | Trendanalyse                | TRD     | Waterbeheerder                |
@@ -364,8 +365,10 @@ and checklist. _(CO-001..003, ACT-001/005)_
 actions grouped per bath with all reasons → perform work → tick to resolve (name +
 time recorded); untick to reopen. _(ACT-002/003)_
 
-**W4 — Adjust limits (Administrator).** Limieten → edit min/max, thresholds or
-season dates → autosave; "restore defaults" repopulates. _(LIM-001/002)_
+**W4 — Adjust limits (Administrator).** Limieten → edit min/max grenswaarden or
+season dates; the action thresholds live on **Acties → Drempelwaarden** (split into
+Diep/Ondiep and Peuterbad), action texts on **Acties → Teksten** → autosave;
+"restore defaults" repopulates. _(LIM-001/002)_
 
 **W5 — Review trends.** Trendanalyse → choose from/to range and tab → charts render
 per parameter for both bath groups. _(TRD-001)_
@@ -376,8 +379,9 @@ table, clear a table, or reset the database (double confirmation). _(ADM-002..00
 ### 3.11 Navigation Model
 
 - A top-level **role navigation bar** (Waterbeheer, Coördinatoren, Limieten,
-  Actie-teksten, Gebruikers Beheer, Database Beheer, Configuratie, Trendanalyse);
-  items shown/enabled per role.
+  Acties, Gebruikers Beheer, Database Beheer, Configuratie, Trendanalyse);
+  items shown/enabled per role. The **Acties** screen has subtabs Drempelwaarden
+  and Teksten.
 - The header shows a small **app-version label** (version + git commit) next to the
   title (GEN-009).
 - The logged-in user's name is shown top-right and opens a **menu** (Uitloggen);
@@ -751,19 +755,22 @@ Each is a boolean on/off checkbox (no unit, no decimals, no range): `verwarming_
 Boolean test-run flags (no unit/decimals/range): `proef_waterspeel`, `proef_spraypark`,
 `proef_douches`, `proef_glijbaan`.
 
-### A.9 Limieten — Action thresholds (Administrator inputs)
+### A.9 Acties — Drempelwaarden (action thresholds, Administrator inputs)
 
+Shown on the **Acties → Drempelwaarden** screen, split into **Diep / Ondiep** and
+**Peuterbad** groups (the Peuterbad UI labels drop the redundant "Peuterbad" word).
 Single configured value per row (the threshold; `max_waarde`). An action is generated
 when the measured value crosses it (ACT-001 / §3.5.1). Stored with up to 2 decimals
-(`DECIMAL(10,2)`).
+(`DECIMAL(10,2)`). These values share the `/api/limieten` store with the grenswaarden
+but live on a separate screen.
 
 | Field (UI label)                 | Definition                                    | Unit  | Decimals | Default (threshold) | Key                              |
 | -------------------------------- | --------------------------------------------- | ----- | -------- | ------------------- | -------------------------------- |
 | Filterdruk verschil max          | Max in−out pressure difference (Diep/Ondiep)  | bar   | 2        | 0.40                | `actie_druk_verschil`            |
-| Filterdruk Peuterbad max         | Max filter pressure (Peuterbad)               | bar   | 2        | 1.00                | `actie_druk_peuterbad`           |
+| Filterdruk max (Peuterbad)       | Max filter pressure (Peuterbad)               | bar   | 2        | 1.00                | `actie_druk_peuterbad`           |
 | Flow Diep min                    | Minimum flow, deep                            | m³/h  | 0        | 250                 | `actie_flow_diep`                |
 | Flow Ondiep min                  | Minimum flow, shallow                         | m³/h  | 0        | 75                  | `actie_flow_ondiep`              |
-| Flow Peuterbad min               | Minimum flow, toddler                         | m³/h  | 0        | 4                   | `actie_flow_peuterbad`           |
+| Flow min (Peuterbad)             | Minimum flow, toddler                         | m³/h  | 0        | 4                   | `actie_flow_peuterbad`           |
 | Chloorvoorraad min               | Minimum chlorine stock before reorder         | L     | 0        | 200                 | `actie_chloor_min`               |
 | Zwavelzuurvoorraad min           | Minimum sulphuric-acid stock                  | L     | 0        | 50                  | `actie_zwavelzuur_min`           |
 | Bezoekers max (per dag)          | Max daily visitors before backwash            | count | 0        | 750                 | `actie_bezoekers_max`            |
@@ -771,8 +778,8 @@ when the measured value crosses it (ACT-001 / §3.5.1). Stored with up to 2 deci
 | Dagen max (sinds spoelbeurt)     | Max days since last backwash                  | days  | 0        | 7                   | `actie_spoelbeurt_dagen`         |
 | Flocculant min                    | Minimum flocculant before top-up              | —     | 0        | 10                  | `actie_Flocculant_min`            |
 | Gebonden chloor max              | Max combined chlorine                         | mg/l  | 2        | 0.60                | `actie_gebonden_chloor_max`      |
-| Chloor Peuterbad min (vat)       | Minimum chlorine vessel level (toddler)       | —     | 0        | 10                  | `actie_chloor_peuterbad_min`     |
-| Zwavelzuur Peuterbad min (vat)   | Minimum sulphuric-acid vessel level (toddler) | —     | 0        | 5                   | `actie_zwavelzuur_peuterbad_min` |
+| Chloor min (vat) (Peuterbad)     | Minimum chlorine vessel level (toddler)       | —     | 0        | 10                  | `actie_chloor_peuterbad_min`     |
+| Zwavelzuur min (vat) (Peuterbad) | Minimum sulphuric-acid vessel level (toddler) | —     | 0        | 5                   | `actie_zwavelzuur_peuterbad_min` |
 
 ### A.10 Limieten — Seizoen (season window)
 

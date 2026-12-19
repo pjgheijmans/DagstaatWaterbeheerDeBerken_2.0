@@ -1,13 +1,13 @@
 # Element Design Specification (EDS)
 
-**Document ID:** EDS-DDZ-0.10
+**Document ID:** EDS-DDZ-0.11
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.10
+**Version:** 0.11
 **Status:** DRAFT
-**Date:** 2026-12-18
+**Date:** 2026-12-19
 **Author:** P. Heijmans
 **Approver:**
-**Parent EPS:** EPS-DDZ-0.13
+**Parent EPS:** EPS-DDZ-0.14
 
 > This EDS records _how_ the application is designed to satisfy the requirements in
 > EPS-DDZ-0.8. It is descriptive of the current implementation (not aspirational):
@@ -31,6 +31,7 @@
 | 0.8     | 2026-12-18 | P. Heijmans | Kathodische bescherming re-modelled to belong wholly to the Diep pool with two measuring points (Links/Rechts): the single per-bath `kathodische_bescherming` column on `metingen_diep_ondiep` is replaced by `kathodische_bescherming_links` + `kathodische_bescherming_rechts` (written only on the Diep record; Ondiep stays `NULL`), carried through the meting select/upsert, the trend + database-export queries, and the frontend save/load, completeness check (own Links/Rechts rule, no longer per-bath) and trend chart. UI: pulled out of the Diep/Ondiep grid into its own "Kathodische bescherming" block below it (§4.3). The number-input spinners are hidden app-wide and the measurement inputs kept compact. App version now read from `backend/composer.json` (shipped to the host) instead of the un-deployed `package.json`. `init.sql` gains idempotent `ALTER`s for the column split; `architecture/database.md` ER diagram updated. Parent EPS → 0.9 |
 | 0.9     | 2026-12-18 | P. Heijmans | Sample-data generator (EPS ADM-005): new `POST /api/database/voorbeelddata` (beheer-domein) → `DatabaseService`/`DatabaseRepository::genereerVoorbeelddata($van,$tot)`, which upserts smoothly-varying, in-range values (sine-based) per day across the server-fixed range into the measurement, consumption, verwarming, coordinator, daggegevens, checklist, dienst and logboek tables (all stamped `auteur = 'Voorbeelddata'`). A "Genereer voorbeelddata" button in a new Test-hulpmiddelen block on Database Beheer (`database.js` → single confirm; no logout). Covered by a `DatabaseController` unit test and a `DatabaseVoorbeelddataTest` integration test. Parent EPS → 0.10 |
 | 0.10    | 2026-12-18 | P. Heijmans | Coordinator doorzicht (EPS CO-001): the Diep/Ondiep helder/troebel dropdown is replaced by a **"Bodem zichtbaar"** checkbox (default unchecked). DB column `helderheid varchar(20)` → `bodem_zichtbaar tinyint(1)` in `metingen_coordinatoren`; carried through `CoordinatorenRepository` select/upsert, the database-export query and the sample-data generator; frontend render (`metingen.js`) + save (`opslaan.js`) send `bodem_zichtbaar` 1/0 (null for Peuterbad, which keeps "Gebruikt"). `coordinatorBlok.dom.test.ts` updated. Clean-DB change (no migration). Parent EPS → 0.13 |
+| 0.11    | 2026-12-19 | P. Heijmans | New **Acties** screen (UI-010b) with subtabs Drempelwaarden/Teksten (`wisselActiesSubtab`), replacing the standalone Actie-teksten screen. `LimietenModule` now renders the grenswaarden into `#limietenGroepen` and a new `DREMPEL_GROEPEN` (Diep/Ondiep + Peuterbad) into `#drempelwaardenGroepen`, sharing one `/api/limieten` save; status shows in both panels. The Teksten subtab (`ActieTekstenModule`) is likewise split into Diep/Ondiep + Peuterbad (`_isPeuterbad`). Action thresholds removed from the Limieten screen; `acties.html` partial added, `actieteksten.html` removed; `FrontendController` ORDER, nav + `AuthModule` rol (`actieteksten` → `acties`) updated. Frontend-only. Parent EPS → 0.14 |
 
 ---
 
@@ -344,7 +345,7 @@ name the display name is made unique with the surname initial (`Paul H`), or the
 full surname if that initial also collides (`Paul Heijmans` vs `Paul Hermans`),
 computed once at login in `AuthService` (`weergavenaam`). A small **app-version
 label** (`v… (commit)`, from `/api/versie`) sits next to the title. Role nav:
-Waterbeheer · Coördinatoren · Limieten · Actie-teksten · Gebruikers Beheer ·
+Waterbeheer · Coördinatoren · Limieten · Acties · Gebruikers Beheer ·
 Database Beheer · Configuratie · Trendanalyse (shown per role). A central date
 picker drives all dagstaat data.
 
@@ -429,15 +430,23 @@ visitors since backwash.
 
 #### Limieten (UI-010)
 
-Grouped tables (Diep/Ondiep meetwaarden, Peuterbad meetwaarden, Verbruik,
-Coördinatoren-chloor, Actie-drempelwaarden, Seizoen). Min/max per parameter (or a
-single threshold/date for the single-value groups). Autosave; "restore defaults".
+Grouped tables of **grenswaarden** (Diep/Ondiep meetwaarden, Peuterbad meetwaarden,
+Verbruik, Coördinatoren-chloor, Seizoen). Min/max per parameter (or a single
+date for Seizoen). Autosave; "restore defaults". The action thresholds that used to
+live here have moved to **Acties → Drempelwaarden**.
 
-#### Actie-teksten (UI-010b)
+#### Acties (UI-010b)
 
-Administrator-only table of the editable action-text templates: per action a label,
-the `sjabloon` (with `{bad}`/`{drempel}`/`{waarde}` placeholders) and a live preview
-of the rendered text. Autosave; "Standaardteksten" restores the built-in defaults.
+Administrator-only screen with two subtabs that `wisselActiesSubtab` toggles:
+
+- **Drempelwaarden** — the action thresholds, split into **Diep / Ondiep** and
+  **Peuterbad** groups (rendered by `LimietenModule.DREMPEL_GROEPEN` into
+  `#drempelwaardenGroepen`; shares the `/api/limieten` store and autosave with the
+  Limieten screen). The Peuterbad labels drop the redundant "Peuterbad" word.
+- **Teksten** — the editable action-text templates (`ActieTekstenModule`), also split
+  into **Diep / Ondiep** and **Peuterbad** groups (`_isPeuterbad` matches the `peuter`
+  sleutels). Per action a label, the `sjabloon` (`{bad}`/`{drempel}`/`{waarde}`
+  placeholders) and a live preview. Autosave; "Standaardteksten" restores the defaults.
 
 #### Gebruikers Beheer (UI-011)
 

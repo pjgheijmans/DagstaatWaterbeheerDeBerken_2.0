@@ -16,11 +16,11 @@ class ActieTekstenRepository implements IActieTekstenRepository
     /** @var list<array{actie_sleutel:string,sjabloon:string,omschrijving:string}> */
     private const DEFAULT_ACTIE_TEKSTEN = [
         ['actie_sleutel' => 'filter_spoelen_druk', 'sjabloon' => 'Filterdruk verschil {bad} > {drempel} bar — Filter spoelen', 'omschrijving' => 'Diep/Ondiep: drukverschil in-uit te hoog'],
-        ['actie_sleutel' => 'filter_spoelen_druk_peuter', 'sjabloon' => 'Filterdruk Peuterbad > {drempel} bar — Filter spoelen', 'omschrijving' => 'Peuterbad: filterdruk te hoog'],
+        ['actie_sleutel' => 'filter_spoelen_druk_peuter', 'sjabloon' => 'Filterdruk Peuterbad > {drempel} bar — Filter spoelen', 'omschrijving' => 'Filterdruk te hoog'],
         ['actie_sleutel' => 'filter_spoelen_flow', 'sjabloon' => 'Flow {bad} onder {drempel} m³/h — Filter spoelen', 'omschrijving' => 'Diep/Ondiep: flow te laag'],
-        ['actie_sleutel' => 'filter_spoelen_flow_peuter', 'sjabloon' => 'Flow Peuterbad onder {drempel} m³/h — Filter spoelen', 'omschrijving' => 'Peuterbad: flow te laag'],
-        ['actie_sleutel' => 'chloor_peuterbad_bijvullen', 'sjabloon' => 'Chloorvoorraad Peuterbad {waarde} < {drempel} — Vat bijvullen', 'omschrijving' => 'Peuterbad: chloorvat bijna leeg'],
-        ['actie_sleutel' => 'zwavelzuur_peuterbad_bijvullen', 'sjabloon' => 'Zwavelzuurvoorraad Peuterbad {waarde} < {drempel} — Vat bijvullen', 'omschrijving' => 'Peuterbad: zwavelzuurvat bijna leeg'],
+        ['actie_sleutel' => 'filter_spoelen_flow_peuter', 'sjabloon' => 'Flow Peuterbad onder {drempel} m³/h — Filter spoelen', 'omschrijving' => 'Flow te laag'],
+        ['actie_sleutel' => 'chloor_peuterbad_bijvullen', 'sjabloon' => 'Chloorvoorraad Peuterbad {waarde} < {drempel} — Vat bijvullen', 'omschrijving' => 'Chloorvat bijna leeg'],
+        ['actie_sleutel' => 'zwavelzuur_peuterbad_bijvullen', 'sjabloon' => 'Zwavelzuurvoorraad Peuterbad {waarde} < {drempel} — Vat bijvullen', 'omschrijving' => 'Zwavelzuurvat bijna leeg'],
         ['actie_sleutel' => 'chloor_bestellen', 'sjabloon' => 'Chloorvoorraad onder {drempel} liter — Chloor bestellen', 'omschrijving' => 'Verbruik: chloorvoorraad te laag'],
         ['actie_sleutel' => 'zwavelzuur_bestellen', 'sjabloon' => 'Zwavelzuurvoorraad onder {drempel} liter — Zwavelzuur bestellen', 'omschrijving' => 'Verbruik: zwavelzuurvoorraad te laag'],
         ['actie_sleutel' => 'Flocculant_bijvullen', 'sjabloon' => 'Flocculant {waarde} < {drempel} — Vul Flocculant bij', 'omschrijving' => 'Verbruik: Flocculant bijna op'],
@@ -28,7 +28,7 @@ class ActieTekstenRepository implements IActieTekstenRepository
         ['actie_sleutel' => 'filter_spoelen_spoelbeurt', 'sjabloon' => 'Aantal bezoekers sinds spoelbeurt {bad} {waarde} > {drempel} — Filter spoelen', 'omschrijving' => 'Cumulatief bezoek sinds laatste spoelbeurt'],
         ['actie_sleutel' => 'filter_spoelen_dagen', 'sjabloon' => 'Laatste spoelbeurt {bad} {waarde} dagen geleden > {drempel} dagen — Filter spoelen', 'omschrijving' => 'Te lang geleden sinds laatste spoelbeurt'],
         ['actie_sleutel' => 'filter_spoelen_gebonden', 'sjabloon' => 'Gebonden chloor {bad} {waarde} > {drempel} mg/l — Filter spoelen', 'omschrijving' => 'Coördinator: gebonden chloor te hoog'],
-        ['actie_sleutel' => 'peuterbad_leeglaten', 'sjabloon' => 'Peuterbad is vandaag gebruikt — Peuterbad water leeglaten', 'omschrijving' => 'Peuterbad na gebruik leeglaten'],
+        ['actie_sleutel' => 'peuterbad_leeglaten', 'sjabloon' => 'Peuterbad is vandaag gebruikt — Peuterbad water leeglaten', 'omschrijving' => 'Na gebruik leeglaten'],
     ];
 
     public function __construct(private PDO $pdo)

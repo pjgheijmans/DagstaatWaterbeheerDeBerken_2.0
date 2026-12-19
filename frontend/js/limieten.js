@@ -10,7 +10,13 @@ class LimietenModule {
     // ── Statusbalk ────────────────────────────────────────────────────────
 
     setLimietenSaveStatus(status) {
-        this.app.ui.zetOpslaanStatus(document.getElementById('limietenSaveStatus'), status);
+        // De limieten en de actie-drempelwaarden delen dezelfde opslag (/api/limieten)
+        // maar staan op twee schermen (Limieten en Acties → Drempelwaarden); toon de
+        // status in beide statusbalken, welke ook zichtbaar is.
+        ['limietenSaveStatus', 'drempelwaardenSaveStatus'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) this.app.ui.zetOpslaanStatus(el, status);
+        });
     }
 
     // ── Auto-save ─────────────────────────────────────────────────────────
@@ -50,10 +56,10 @@ class LimietenModule {
             chloor_totaal: 'Chloor Totaal (mg/l)',
             chloor_gebonden: 'Chloor Gebonden (mg/l)',
             actie_druk_verschil: 'Filterdruk verschil max (bar)',
-            actie_druk_peuterbad: 'Filterdruk Peuterbad max (bar)',
+            actie_druk_peuterbad: 'Filterdruk max (bar)',
             actie_flow_diep: 'Flow Diep min (m³/h)',
             actie_flow_ondiep: 'Flow Ondiep min (m³/h)',
-            actie_flow_peuterbad: 'Flow Peuterbad min (m³/h)',
+            actie_flow_peuterbad: 'Flow min (m³/h)',
             actie_chloor_min: 'Chloorvoorraad min (L)',
             actie_zwavelzuur_min: 'Zwavelzuurvoorraad min (L)',
             actie_bezoekers_max: 'Bezoekers max (per dag)',
@@ -61,8 +67,8 @@ class LimietenModule {
             actie_spoelbeurt_dagen: 'Dagen max (sinds spoelbeurt)',
             actie_Flocculant_min: 'Flocculant min',
             actie_gebonden_chloor_max: 'Gebonden chloor max (mg/l)',
-            actie_chloor_peuterbad_min: 'Chloor Peuterbad min (vat)',
-            actie_zwavelzuur_peuterbad_min: 'Zwavelzuur Peuterbad min (vat)',
+            actie_chloor_peuterbad_min: 'Chloor min (vat)',
+            actie_zwavelzuur_peuterbad_min: 'Zwavelzuur min (vat)',
             seizoen_begin: 'Begin seizoen',
             seizoen_eind: 'Eind seizoen',
         };
@@ -106,32 +112,49 @@ class LimietenModule {
                 params: ['chloor_vrij', 'chloor_totaal', 'chloor_gebonden'],
             },
             {
-                titel: 'Actie-drempelwaarden',
-                info: 'Drempelwaarden die bepalen wanneer een actie wordt aangemaakt.',
-                enkelvoudig: true,
-                params: [
-                    'actie_druk_verschil',
-                    'actie_druk_peuterbad',
-                    'actie_flow_diep',
-                    'actie_flow_ondiep',
-                    'actie_flow_peuterbad',
-                    'actie_chloor_min',
-                    'actie_zwavelzuur_min',
-                    'actie_bezoekers_max',
-                    'actie_spoelbeurt_max',
-                    'actie_spoelbeurt_dagen',
-                    'actie_Flocculant_min',
-                    'actie_gebonden_chloor_max',
-                    'actie_chloor_peuterbad_min',
-                    'actie_zwavelzuur_peuterbad_min',
-                ],
-            },
-            {
                 titel: 'Seizoen',
                 info: 'Begin- en einddatum van het seizoen. Datumnavigatie kan niet buiten deze grenzen.',
                 enkelvoudig: true,
                 datum: true,
                 params: ['seizoen_begin', 'seizoen_eind'],
+            },
+        ];
+    }
+
+    /**
+     * Actie-drempelwaarden, gesplitst per bad-groep. Bepalen wanneer een actie wordt
+     * aangemaakt (o.a. chloor/zwavelzuur bestellen). Delen dezelfde opslag als GROEPEN
+     * (/api/limieten) maar worden op het Acties → Drempelwaarden-scherm getoond.
+     */
+    static get DREMPEL_GROEPEN() {
+        return [
+            {
+                titel: 'Diep / Ondiep',
+                info: 'Onder de voorraadwaarden wordt chloor/zwavelzuur besteld (actie aangemaakt).',
+                enkelvoudig: true,
+                params: [
+                    'actie_druk_verschil',
+                    'actie_flow_diep',
+                    'actie_flow_ondiep',
+                    'actie_chloor_min',
+                    'actie_zwavelzuur_min',
+                    'actie_Flocculant_min',
+                    'actie_bezoekers_max',
+                    'actie_spoelbeurt_max',
+                    'actie_spoelbeurt_dagen',
+                    'actie_gebonden_chloor_max',
+                ],
+            },
+            {
+                titel: 'Peuterbad',
+                info: 'Onder de voorraadwaarden wordt chloor/zwavelzuur bijgevuld (actie aangemaakt).',
+                enkelvoudig: true,
+                params: [
+                    'actie_druk_peuterbad',
+                    'actie_flow_peuterbad',
+                    'actie_chloor_peuterbad_min',
+                    'actie_zwavelzuur_peuterbad_min',
+                ],
             },
         ];
     }
@@ -193,12 +216,22 @@ class LimietenModule {
     // ── Renderen ──────────────────────────────────────────────────────────
 
     _bouwBeheertabel() {
-        const container = document.getElementById('limietenGroepen');
+        // Limieten en actie-drempelwaarden worden in twee aparte schermen getoond maar
+        // delen dezelfde opslag. Beide containers staan in de DOM (ook de verborgen),
+        // zodat verwerkCentraleLimietenOpslaan ze samen als één dataset opslaat.
+        this._rendergroepen('limietenGroepen', LimietenModule.GROEPEN);
+        this._rendergroepen('drempelwaardenGroepen', LimietenModule.DREMPEL_GROEPEN);
+    }
+
+    /** Render een lijst groepen in een container (één tabel per groep). */
+    _rendergroepen(containerId, groepen) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
         container.innerHTML = '';
         const labels = LimietenModule.LABELS;
         const limieten = this.app.state.actieveLimieten;
 
-        LimietenModule.GROEPEN.forEach((groep) => {
+        groepen.forEach((groep) => {
             const box = document.createElement('div');
             box.className = 'categorie-box';
 
