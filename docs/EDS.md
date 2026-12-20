@@ -1,13 +1,13 @@
 # Element Design Specification (EDS)
 
-**Document ID:** EDS-DDZ-0.12
+**Document ID:** EDS-DDZ-0.13
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.12
+**Version:** 0.13
 **Status:** DRAFT
 **Date:** 2026-12-19
 **Author:** P. Heijmans
 **Approver:**
-**Parent EPS:** EPS-DDZ-0.15
+**Parent EPS:** EPS-DDZ-0.16
 
 > This EDS records _how_ the application is designed to satisfy the requirements in
 > EPS-DDZ-0.8. It is descriptive of the current implementation (not aspirational):
@@ -32,6 +32,7 @@
 | 0.9     | 2026-12-18 | P. Heijmans | Sample-data generator (EPS ADM-005): new `POST /api/database/voorbeelddata` (beheer-domein) → `DatabaseService`/`DatabaseRepository::genereerVoorbeelddata($van,$tot)`, which upserts smoothly-varying, in-range values (sine-based) per day across the server-fixed range into the measurement, consumption, verwarming, coordinator, daggegevens, checklist, dienst and logboek tables (all stamped `auteur = 'Voorbeelddata'`). A "Genereer voorbeelddata" button in a new Test-hulpmiddelen block on Database Beheer (`database.js` → single confirm; no logout). Covered by a `DatabaseController` unit test and a `DatabaseVoorbeelddataTest` integration test. Parent EPS → 0.10 |
 | 0.10    | 2026-12-18 | P. Heijmans | Coordinator doorzicht (EPS CO-001): the Diep/Ondiep helder/troebel dropdown is replaced by a **"Bodem zichtbaar"** checkbox (default unchecked). DB column `helderheid varchar(20)` → `bodem_zichtbaar tinyint(1)` in `metingen_coordinatoren`; carried through `CoordinatorenRepository` select/upsert, the database-export query and the sample-data generator; frontend render (`metingen.js`) + save (`opslaan.js`) send `bodem_zichtbaar` 1/0 (null for Peuterbad, which keeps "Gebruikt"). `coordinatorBlok.dom.test.ts` updated. Clean-DB change (no migration). Parent EPS → 0.13 |
 | 0.11    | 2026-12-19 | P. Heijmans | New **Acties** screen (UI-010b) with subtabs Drempelwaarden/Teksten (`wisselActiesSubtab`), replacing the standalone Actie-teksten screen. `LimietenModule` now renders the grenswaarden into `#limietenGroepen` and a new `DREMPEL_GROEPEN` (Diep/Ondiep + Peuterbad) into `#drempelwaardenGroepen`, sharing one `/api/limieten` save; status shows in both panels. The Teksten subtab (`ActieTekstenModule`) is likewise split into Diep/Ondiep + Peuterbad (`_isPeuterbad`). Action thresholds removed from the Limieten screen; `acties.html` partial added, `actieteksten.html` removed; `FrontendController` ORDER, nav + `AuthModule` rol (`actieteksten` → `acties`) updated. Frontend-only. Parent EPS → 0.14 |
+| 0.13    | 2026-12-19 | P. Heijmans | #106 (AUTH-004): `AuthModule` gains a single `_toonLoginscherm()` helper that shows the login screen and clears `#loginUsername`, `#loginPassword` and `#login-fout`; used by `start()` (logged-out branch), `verwerkLogout()` (which no longer re-queries `/api/ingelogd` via `start()`) and `sessieVerlopen()` (which then re-sets its message). `verwerkLogin()` keeps the inlognaam but clears + refocuses the wachtwoord on a rejected login. New `auth-login-velden.dom.test.ts`. Frontend-only. Parent EPS → 0.16 |
 | 0.12    | 2026-12-19 | P. Heijmans | Heating-system actions (EPS #103, WB-006). The six boolean checkboxes become **three-state** statuses (OK=1 / Niet OK=0 / not-checked=NULL) for the 4 boilers + system pressure; `verwarming_visuele_controle` removed. `verwarmings_systeem_diep_ondiep` columns `BOOLEAN DEFAULT FALSE` → `TINYINT(1) NULL`; `VerbruikRepository::saveVerwarming` maps null/0/1; `getVerwarming` unchanged. `VerbruikService::saveVerwarming` now calls `ActiesRepository::genereerVerwarming`, which raises/clears the new `verwarming_service` action (bad = Diep, cause lists the Niet OK parts) via the editable `verwarming_service` template; `TakenService` treats it as an **Algemeen** facility-wide alarm. Frontend: `dagstaat.html` renders OK/Niet OK radios (`verbruik.js` `zet/leesVerwarmingStatus`, `verwarmingOnvolledig`/`verwarmingHeeftProbleem`); `metingen.js` wires the Verwarmingssysteem subtab into the completeness-dot and the ⚠ (from the open action), and caches the record for the page-tab dot. Export/upsert/sample-data drop the visual column. Clean-DB change (no migration). Parent EPS → 0.15 |
 
 ---

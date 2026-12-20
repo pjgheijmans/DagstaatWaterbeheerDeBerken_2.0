@@ -13,13 +13,27 @@ class AuthModule {
             const res = await this.app.api.call('/api/ingelogd');
             const data = await res.json();
             if (data.ingelogd) this._activeerDashboard(data.gebruiker);
-            else {
-                document.getElementById('scherm-login').style.display = 'block';
-                document.getElementById('scherm-dashboard').style.display = 'none';
-            }
+            else this._toonLoginscherm();
         } catch (f) {
             console.error('Starten mislukt', f);
         }
+    }
+
+    /**
+     * Toon het loginscherm (en verberg het dashboard) met lege invoervelden.
+     * Eén plek die de inlognaam, het wachtwoord en de foutregel leegmaakt, zodat
+     * vorige inloggegevens nooit blijven staan nadat je bent uitgelogd of je sessie
+     * verliep. De aanroeper zet daarna eventueel zelf een foutmelding in `#login-fout`.
+     */
+    _toonLoginscherm() {
+        document.getElementById('scherm-login').style.display = 'block';
+        document.getElementById('scherm-dashboard').style.display = 'none';
+        const gebruiker = document.getElementById('loginUsername');
+        const wachtwoord = document.getElementById('loginPassword');
+        if (gebruiker) gebruiker.value = '';
+        if (wachtwoord) wachtwoord.value = '';
+        const fout = document.getElementById('login-fout');
+        if (fout) fout.innerText = '';
     }
 
     /** Verwerk het loginformulier en activeer het dashboard bij succes. */
@@ -35,7 +49,16 @@ class AuthModule {
             });
             const data = await res.json();
             if (res.ok) this._activeerDashboard(data.gebruiker);
-            else document.getElementById('login-fout').innerText = data.error;
+            else {
+                document.getElementById('login-fout').innerText = data.error;
+                // Inlognaam laten staan, alleen het wachtwoord wissen en focussen,
+                // zodat de gebruiker enkel het wachtwoord opnieuw hoeft te typen.
+                const wachtwoord = document.getElementById('loginPassword');
+                if (wachtwoord) {
+                    wachtwoord.value = '';
+                    wachtwoord.focus();
+                }
+            }
         } catch {
             document.getElementById('login-fout').innerText = 'Verbindingsfout.';
         }
@@ -46,7 +69,9 @@ class AuthModule {
         this._zetGebruikerMenu(false);
         await this.app.api.call('/api/logout', { method: 'POST' });
         this.app.state.ingelogdeGebruiker = null;
-        await this.start();
+        // Direct het loginscherm met lege velden tonen (niet via start(): die zou
+        // /api/ingelogd opnieuw bevragen en de velden niet wissen).
+        this._toonLoginscherm();
     }
 
     /**
@@ -59,8 +84,7 @@ class AuthModule {
         if (!this.app.state.ingelogdeGebruiker) return; // al uitgelogd
         this._zetGebruikerMenu(false);
         this.app.state.ingelogdeGebruiker = null;
-        document.getElementById('scherm-login').style.display = 'block';
-        document.getElementById('scherm-dashboard').style.display = 'none';
+        this._toonLoginscherm();
         const fout = document.getElementById('login-fout');
         if (fout)
             fout.innerText =
