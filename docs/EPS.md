@@ -1,8 +1,8 @@
 # Element Performance Specification (EPS)
 
-**Document ID:** EPS-DDZ-0.15
+**Document ID:** EPS-DDZ-0.16
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.15
+**Version:** 0.16
 **Status:** DRAFT
 **Date:** 2026-12-19
 **Author:** P. Heijmans
@@ -36,6 +36,7 @@
 | 0.12    | 2026-12-18 | P. Heijmans | Follow-up on 0.11: the coordinator combined-chlorine **measurement** limit `chloor_gebonden` upper bound 3.50 → **0.60**, aligning it with the gebonden-chloor requirement (≤ 0.6). The stored limits in the running database were updated to match the new 0.11/0.12 defaults. |
 | 0.13    | 2026-12-18 | P. Heijmans | CO-001: the coordinator water-clarity field changed from a helder/troebel label to **"bodem zichtbaar"** (bottom visible), reflecting the legal doorzicht requirement — a yes/no **checkbox** (default off) instead of a dropdown. DB column `helderheid (varchar)` → `bodem_zichtbaar (tinyint 1/0)`; Appendix A updated. Realisation in the EDS (→ 0.10). |
 | 0.14    | 2026-12-19 | P. Heijmans | #102: the action thresholds moved out of the Limieten screen into a new **Acties** screen (UI-010b, replacing the standalone Actie-teksten tab) with subtabs **Drempelwaarden** and **Teksten**. Both subtabs are split into **Diep / Ondiep** and **Peuterbad** groups so the chlorine/acid order thresholds and action texts are clearly attributable per pool; the Peuterbad threshold labels and action-text names drop the redundant "Peuterbad" word (the action-text templates themselves keep it). UI/navigation + labels only — endpoints, thresholds and action logic unchanged. Realisation in the EDS (→ 0.11). |
+| 0.16    | 2026-12-19 | P. Heijmans | #106: clear the login fields when the login screen is shown again (AUTH-004). After logout, the inlognaam/wachtwoord inputs are emptied so previous credentials no longer linger; the idle-timeout path (AUTH-007) now clears the fields too while keeping its "sessie verlopen" message. On a rejected login the inlognaam is kept but the wachtwoord is cleared and refocused. Frontend-only. Realisation in the EDS (→ 0.13). |
 | 0.15    | 2026-12-19 | P. Heijmans | #103: make it clear when the heating system needs attention. WB-006 reworked — each of the 4 boilers and the system pressure is now a **three-state** status (OK / Niet OK / not-yet-checked, default) instead of an on/off checkbox, resolving the ambiguity that an unchecked box meant both "problem" and "not yet filled in". A **Niet OK** raises the new `verwarming_service` action (call the service organisation; §3.5.1, ACT-001); not-yet-checked parts never raise an action but drive the GEN-008 incomplete-dot, now also shown on the Verwarmingssysteem subtab. The obsolete `verwarming_visuele_controle` field was removed. Realisation in the EDS (→ 0.12). |
 
 ---
@@ -215,7 +216,7 @@ above, the LIM/TRD blocks, the screen table (§3.9) and the modes (§3.12).
 | AUTH-001 | A user shall authenticate with a login name and password.                                                                                                                                                                   | Must     | Yes                                                                     |
 | AUTH-002 | On successful login the system shall establish a server-side session and keep the user signed in across requests until logout/expiry.                                                                                       | Must     | Yes                                                                     |
 | AUTH-003 | The system shall restrict navigation and operations according to the user's role (Waterbeheerder / Coördinator / Administrator).                                                                                            | Must     | Yes                                                                     |
-| AUTH-004 | A user shall be able to log out, ending the session.                                                                                                                                                                        | Must     | Yes                                                                     |
+| AUTH-004 | A user shall be able to log out, ending the session. On returning to the login screen (after logout or an expired session) the inlognaam and wachtwoord fields shall be cleared so previous credentials are not left on screen. | Must     | Yes                                                                     |
 | AUTH-005 | User credentials shall be stored securely (hashed, non-reversible).                                                                                                                                                         | Should   | Yes (bcrypt; legacy plaintext upgraded on login + at startup)           |
 | AUTH-006 | The session shall expire after a period of **inactivity** (idle/sliding time-out: the timer resets on each request). The duration shall be **configurable** (CFG-001; default 5 minutes) and take effect without a restart. | Should   | Yes (`rolling` cookie; per-request max-age from the live configuration) |
 | AUTH-007 | When a request is rejected because the session has expired, the UI shall return to the login screen with a **persistent explanation** ("session expired due to inactivity"), rather than failing silently.                  | Should   | Yes (global 401 handling → login screen message)                        |
