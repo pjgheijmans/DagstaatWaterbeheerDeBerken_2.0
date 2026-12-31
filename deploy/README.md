@@ -16,7 +16,31 @@ productie-deps:
 cd backend && composer install --no-dev --optimize-autoloader
 ```
 
-## Complete payload-zip (aanbevolen)
+## In één run publiceren (aanbevolen)
+
+`deploy/publish.py` doet de hele upload in één keer: zip bouwen → ZIP + `unzip.php`
+via FTP uploaden → `unzip.php?token=…` over HTTP aanroepen (PHP pakt uit) → de
+twee hulpbestanden weer opruimen. Alleen Python-stdlib (`ftplib`/`urllib`), geen
+extra pakketten.
+
+```bash
+# eenmalig: FTP-gegevens invullen (staat in .gitignore)
+cp deploy/publish.config.ini.example deploy/publish.config.ini   # en invullen
+
+python deploy/publish.py              # bouw + upload + uitpakken + opruimen
+python deploy/publish.py --skip-build # bestaande dist/site-upload.zip hergebruiken
+python deploy/publish.py --no-cleanup # unzip.php + zip op de server laten staan
+python deploy/publish.py --init       # ook init-web.php draaien (eerste keer, lege DB)
+python deploy/publish.py --dry-run    # toon de stappen zonder te verbinden/uploaden
+```
+
+Het script genereert per run zelf een vers token (datum + willekeurig, bijv.
+`20261231-Ab3xK9zq`) en zet dat in zowel de geüploade `unzip.php`/`init-web.php`
+als de aanroep-URL — bestand en URL matchen dus altijd, en er is geen vaste sleutel
+nodig. Wil je toch een vaste waarde, vul dan `token` in `publish.config.ini` in.
+⚠️ De zip bevat je `settings.local.php` mét DB-wachtwoord — deel 'm niet.
+
+## Alleen de payload-zip bouwen (handmatig uploaden)
 
 Eén zip met de volledige web-root, dev-rommel er al uit (geen `docker/`,
 `Dockerfile`, `test/`, `phpunit*`, `.example`, en géén oude root-restanten):

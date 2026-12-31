@@ -7,3 +7,6 @@ package-lock.json
 # Deploy-tooling met server-specifiek token — hoort NIET in git (blijft lokaal/op de host)
 deploy/htdocs/unzip.php
 deploy/htdocs/site-upload.zip
+
+# FTP-gegevens voor deploy/publish.py (bevat wachtwoord) — nooit in git
+deploy/publish.config.ini

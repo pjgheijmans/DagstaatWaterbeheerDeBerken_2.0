@@ -120,6 +120,16 @@ alleen de tabellen in een bestaande database.
 
 ### 4. Upload
 
+**Snelste weg — alles in één run.** Vul eenmalig je FTP-gegevens in
+(`cp deploy/publish.config.ini.example deploy/publish.config.ini`) en draai:
+
+```bash
+python deploy/publish.py        # bouwt de zip, upload via FTP, pakt uit, ruimt op
+```
+
+Dit doet stap 4 (en, met `--init`, stap 5) automatisch. Zie `deploy/README.md`.
+De handmatige varianten hieronder blijven beschikbaar.
+
 **Makkelijkste weg — de kant-en-klare zip.** Bouw één keer een payload-zip met
 exact de juiste bestanden (uitsluitingen uit de "Let op"-box hierboven al
 toegepast):
