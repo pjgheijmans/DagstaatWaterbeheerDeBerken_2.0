@@ -273,6 +273,16 @@ def upload_bestand(ftp: ftplib.FTP, pad: str, remote_naam: str) -> None:
         ftp.storbinary(f"STOR {remote_naam}", fh)
 
 
+def download_bestand(ftp: ftplib.FTP, remote_naam: str, lokaal_pad: str) -> int:
+    """Haal één bestand van de server op via FTP (binair). Geeft de bytegrootte terug."""
+    os.makedirs(os.path.dirname(lokaal_pad) or ".", exist_ok=True)
+    with open(lokaal_pad, "wb") as fh:
+        ftp.retrbinary(f"RETR {remote_naam}", fh.write)
+    grootte = os.path.getsize(lokaal_pad)
+    print(f"  << {remote_naam} -> {lokaal_pad}  ({grootte / 1024 / 1024:.2f} MB)")
+    return grootte
+
+
 def verwijder_stil(ftp: ftplib.FTP, remote_naam: str, gevoelig: bool = False) -> None:
     """Verwijder een bestand van de server. Mislukken mag het opruimen nooit laten
     crashen; bij een echte fout (niet 'bestond niet') waarschuwen we juist luid —
@@ -329,6 +339,7 @@ def main() -> None:
     p.add_argument("--skip-build", action="store_true", help="bestaande dist/site-upload.zip gebruiken")
     p.add_argument("--no-cleanup", action="store_true", help="unzip.php + zip op de server laten staan")
     p.add_argument("--init", action="store_true", help="ook init-web.php uploaden + draaien (eerste keer)")
+    p.add_argument("--backup", action="store_true", help="eerst een backup (app + database) van de live site maken")
     p.add_argument("--dry-run", action="store_true", help="toon stappen, verbind/upload niet")
     args = p.parse_args()
 
@@ -357,12 +368,21 @@ def main() -> None:
         print(f"-> [dry-run] zou {base_url}/unzip.php?token=*** aanroepen")
         if args.init:
             print(f"-> [dry-run] zou {base_url}/init-web.php?token=*** aanroepen")
+        if args.backup:
+            print("-> [dry-run] zou eerst een backup (app + database) maken")
         print(f"-> [dry-run] opruimen: {'nee' if args.no_cleanup else 'ja'}")
         return
 
     if not os.path.isfile(ZIP_PATH):
         raise SystemExit(f"Zip ontbreekt: {ZIP_PATH} (laat --skip-build weg om te bouwen)")
     unzip_bytes = maak_unzip_php(token)
+
+    # Stap 0 (optioneel) — backup van de huidige live site vóór we iets overschrijven.
+    if args.backup:
+        from backup import maak_backup  # lazy import: vermijdt circulaire import
+
+        pad = maak_backup(cfg, https_verify, label="pre-publish")
+        print(f"-> Backup klaar: {pad}\n")
 
     # Stap 2 — upload
     print(f"-> Verbinden met {cfg.get('ftp', 'host')} ...")

@@ -10,3 +10,6 @@ deploy/htdocs/site-upload.zip
 
 # FTP-gegevens voor deploy/publish.py (bevat wachtwoord) — nooit in git
 deploy/publish.config.ini
+
+# Backups van de live site (app + database, incl. wachtwoord-hashes) — nooit in git
+deploy/backups/
