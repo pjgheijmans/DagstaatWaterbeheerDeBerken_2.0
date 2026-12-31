@@ -122,6 +122,18 @@ python deploy/publish.py --no-cleanup # leave unzip.php + zip on the server
 - ⚠️ With `data_tls = false` the zip — which contains `settings.local.php` with the DB password — travels over an unencrypted data channel. Accepted for this host; keep it in mind.
 - **Schema changes** ship via `init.sql`; apply them in prod with the in-app "database initialiseren" button (admin-logged-in) or, for the first-ever deploy, `--init`. Never run `mysql < init.sql` (see the gotcha above).
 
+**Backup & restore** — `deploy/backup.py` / `deploy/restore.py` (also stdlib-only, sharing `publish.py`'s FTP/token/HTTP helpers). Same no-SSH pattern: a token-guarded PHP helper does the work server-side and one zip moves over FTP.
+
+```
+python deploy/backup.py               # app/ + full DB dump -> deploy/backups/<versie>_<ts>.zip
+python deploy/publish.py --backup     # back up the live site right before deploying
+python deploy/restore.py [zip]        # restore a backup (DESTRUCTIVE); newest if no path given
+```
+
+- A backup is one zip: `app/` tree + `database.json` (full dump of **all** tables incl. password hashes — unlike the in-app CSV export, which is per-table and omits hashes) + `manifest.json`. The DB helper reuses the deployed app's DB config via the container (`PDO::class`), like `init-web.php`.
+- `restore.py` is destructive (drops/recreates/reloads every table): it first takes a fresh `pre-restore` safety backup, then requires typing `HERSTEL` (skip with `--yes`).
+- Backups live in `deploy/backups/` (gitignored — they contain the DB password and hashes).
+
 ## Testing
 
 Two independent suites:

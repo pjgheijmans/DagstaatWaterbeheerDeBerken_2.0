@@ -40,6 +40,29 @@ als de aanroep-URL — bestand en URL matchen dus altijd, en er is geen vaste sl
 nodig. Wil je toch een vaste waarde, vul dan `token` in `publish.config.ini` in.
 ⚠️ De zip bevat je `settings.local.php` mét DB-wachtwoord — deel 'm niet.
 
+## Backup & restore
+
+`deploy/backup.py` en `deploy/restore.py` (zelfde aanpak: token-beveiligde
+PHP-helper + één zip over FTP; alleen Python-stdlib).
+
+```bash
+python deploy/backup.py               # app/ + volledige DB -> deploy/backups/<versie>_<ts>.zip
+python deploy/backup.py --label vooraf # extra label in de bestandsnaam
+python deploy/publish.py --backup     # back-up de live site vlak vóór een deploy
+python deploy/restore.py [zip]        # zet een backup terug (DESTRUCTIEF); nieuwste als geen pad
+python deploy/restore.py --yes        # sla de getypte bevestiging over
+```
+
+Een backup is één zip met de `app/`-boom + `database.json` (volledige dump van
+**alle** tabellen, inclusief wachtwoord-hashes — anders dan de CSV-export in de app,
+die per tabel is en de hashes weglaat) + `manifest.json`. De DB-helper hergebruikt
+de DB-config van de gedeployde app (via de container), net als `init-web.php`.
+
+`restore.py` is **destructief** (dropt/herbouwt/vult elke tabel): het maakt eerst een
+verse `pre-restore`-veiligheidsbackup en vraagt dan om `HERSTEL` te typen (overslaan
+met `--yes`). ⚠️ Backups bevatten het DB-wachtwoord en de hashes — ze staan in
+`.gitignore` (`deploy/backups/`); bewaar ze veilig.
+
 ## Alleen de payload-zip bouwen (handmatig uploaden)
 
 Eén zip met de volledige web-root, dev-rommel er al uit (geen `docker/`,

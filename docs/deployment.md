@@ -192,6 +192,29 @@ gewijzigde dependencies opnieuw `vendor/` bouwen en uploaden. Een schemawijzigin
 in `init.sql` pas je toe via de in-app knop "database initialiseren" (als beheerder
 ingelogd) — die draait dezelfde idempotente `runInitSql()`.
 
+## Backup & restore
+
+Dezelfde no-SSH-aanpak als publiceren: een token-beveiligde PHP-helper doet het werk
+server-side en er beweegt één zip over FTP. Config komt uit `deploy/publish.config.ini`.
+
+```bash
+python deploy/backup.py               # app/ + volledige DB -> deploy/backups/<versie>_<ts>.zip
+python deploy/publish.py --backup     # back-up de live site vlak vóór een deploy
+python deploy/restore.py [zip]        # zet een backup terug (DESTRUCTIEF); nieuwste als geen pad
+```
+
+Een backup bevat de `app/`-boom, `database.json` (volledige dump van álle tabellen,
+inclusief wachtwoord-hashes — anders dan de CSV-export in de app) en `manifest.json`.
+De helper leest de DB-config van de gedeployde app zelf (via de container), dus er
+zijn geen losse DB-gegevens nodig.
+
+`restore.py` vervangt de database volledig (drop + create + insert per tabel) en
+overschrijft de app-bestanden. Het maakt daarom eerst een verse veiligheidsbackup
+(`pre-restore`) en vraagt om een getypte bevestiging (`HERSTEL`; overslaan met
+`--yes`). De backup- en restore-zip gaan — net als de deploy-zip — over het clear
+datakanaal (`data_tls = false`) en bevatten het DB-wachtwoord; bewaar ze veilig
+(`deploy/backups/` staat in `.gitignore`).
+
 ## Waarom geen "detecteer server, schakel containers uit"?
 
 Dat is niet nodig: de PHP-code weet niet of hij in een container draait en hoeft
