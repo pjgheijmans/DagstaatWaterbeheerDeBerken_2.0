@@ -3,9 +3,8 @@
  */
 class AppState {
     constructor() {
-        const vandaag = new Date();
         /** @type {string} ISO datumstring van de geselecteerde dag */
-        this.centraleDatum = `${vandaag.getFullYear()}-${String(vandaag.getMonth() + 1).padStart(2, '0')}-${String(vandaag.getDate()).padStart(2, '0')}`;
+        this.centraleDatum = AppState.vandaagIso();
 
         this.huidigeRol = 'waterbeheer';
         this.huidigeBadPagina = 'grote-baden';
@@ -44,6 +43,12 @@ class AppState {
         this.versies = {};
     }
 
+    /** ISO datumstring (JJJJ-MM-DD) van vandaag, in lokale tijd. */
+    static vandaagIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
     /** Schrijf de begindatum naar het datum-invoerveld in de pagina. */
     initDatumInput() {
         const el = document.getElementById('centraleDatum');
@@ -52,6 +57,17 @@ class AppState {
             // Datums in de toekomst hebben geen zin: begrens de kiezer op vandaag.
             el.max = this.centraleDatum;
         }
+    }
+
+    /**
+     * (Her)bereken 'vandaag' en schrijf die naar het datumveld. Wordt bij elke
+     * dashboard-activatie (login) aangeroepen, zodat de dagstaat standaard op de
+     * huidige dag staat — ook na opnieuw inloggen zonder herladen of over middernacht
+     * heen (#122).
+     */
+    zetDatumVandaag() {
+        this.centraleDatum = AppState.vandaagIso();
+        this.initDatumInput();
     }
 }
 
