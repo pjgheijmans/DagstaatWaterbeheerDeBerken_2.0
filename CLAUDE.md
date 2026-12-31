@@ -102,6 +102,26 @@ Both layers can log every function call with its input arguments and return valu
 
 Feature branches → PR → merge to `master`. Branch names should describe the feature or fix.
 
+## Deployment
+
+Production is **shared Apache + MySQL hosting** (`waterbeheer.debercken.nl`, PHP 8.0, no Docker, no SSH — FTP only). Full reference: **`docs/deployment.md`**; the tooling lives in **`deploy/`** (`deploy/README.md`).
+
+**One-command publish** — `deploy/publish.py` (Python stdlib only) does the whole thing: build `dist/site-upload.zip` (via `deploy/build-payload.py`) → FTP-upload the zip + `unzip.php` → call `unzip.php?token=…` over HTTPS so PHP's `ZipArchive` extracts it into the web-root → clean up the helpers.
+
+```
+python deploy/publish.py              # build + upload + extract + cleanup
+python deploy/publish.py --skip-build # reuse existing dist/site-upload.zip
+python deploy/publish.py --init       # also run init-web.php (first deploy only: empty DB → schema + seed accounts)
+python deploy/publish.py --dry-run    # print the plan; connect/upload nothing
+python deploy/publish.py --no-cleanup # leave unzip.php + zip on the server
+```
+
+- **Config**: FTP credentials + options live in `deploy/publish.config.ini` (gitignored; copy from `publish.config.ini.example`). The run-token is generated per run and injected into both the uploaded `unzip.php`/`init-web.php` and the call URL — no fixed secret needed.
+- **`vendor/` must be prebuilt** before a publish (the host has no Composer): `cd backend && composer install --no-dev --optimize-autoloader` (or copy it out of the `web` container — see `docs/deployment.md`). `build-payload.py` aborts if `backend/vendor/autoload.php` is missing.
+- **Host quirks** (each a config toggle, all currently set in the real config): `tls_verify = false` (self-signed FTPS cert), `data_tls = false` (host resets the encrypted data channel on larger uploads → PROT C, so login stays encrypted but file bytes go clear), `https_verify = false` (site cert chain doesn't verify from Python). The defaults in the example are the secure ones; only this host needs them relaxed.
+- ⚠️ With `data_tls = false` the zip — which contains `settings.local.php` with the DB password — travels over an unencrypted data channel. Accepted for this host; keep it in mind.
+- **Schema changes** ship via `init.sql`; apply them in prod with the in-app "database initialiseren" button (admin-logged-in) or, for the first-ever deploy, `--init`. Never run `mysql < init.sql` (see the gotcha above).
+
 ## Testing
 
 Two independent suites:
