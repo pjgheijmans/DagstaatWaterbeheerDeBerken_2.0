@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Publiceer de app in één run naar de gedeelde host (waterbeheer.debercken.nl).
+
+De host heeft GEEN SSH — alleen FTP. Honderden losse vendor-bestanden via FTP
+uploaden is onbetrouwbaar (afgekapte bestanden -> "class not found"). Daarom:
+
+    1. bouw dist/site-upload.zip          (deploy/build-payload.py)
+    2. upload ZIP + unzip.php via FTP      (binair; twee bestanden, betrouwbaar)
+    3. open unzip.php?token=... over HTTP  (PHP ZipArchive pakt uit in de web-root)
+    4. ruim unzip.php + de zip weer op      (via FTP)
+
+Dit script doet stap 1–4 achter elkaar. Stap 5 (schema aanmaken met init-web.php)
+is éénmalig bij een nieuwe/lege database — draai daarvoor:  python deploy/publish.py --init
+
+CONFIGURATIE (geheimen, NIET in git):
+    Kopieer deploy/publish.config.ini.example -> deploy/publish.config.ini en vul in.
+    Beide ini-varianten staan in .gitignore.
+
+GEBRUIK (vanuit de repo-root of waar dan ook):
+    python deploy/publish.py                 # bouw + upload + uitpakken + opruimen
+    python deploy/publish.py --skip-build     # gebruik bestaande dist/site-upload.zip
+    python deploy/publish.py --no-cleanup     # laat unzip.php + zip op de server staan
+    python deploy/publish.py --init           # ook init-web.php uploaden + draaien (eerste keer)
+    python deploy/publish.py --dry-run        # toon wat er zou gebeuren, upload niets
+"""
+
+import argparse
+import configparser
+import ftplib
+import io
+import os
+import ssl
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEPLOY = os.path.join(ROOT, "deploy")
+ZIP_PATH = os.path.join(ROOT, "dist", "site-upload.zip")
+UNZIP_PHP = os.path.join(DEPLOY, "htdocs", "unzip.php")
+INITWEB_PHP = os.path.join(DEPLOY, "htdocs", "init-web.php")
+CONFIG_PATH = os.path.join(DEPLOY, "publish.config.ini")
+CONFIG_EXAMPLE = os.path.join(DEPLOY, "publish.config.ini.example")
+
+
+# --------------------------------------------------------------------------- #
+# Configuratie
+# --------------------------------------------------------------------------- #
+def laad_config() -> configparser.ConfigParser:
+    if not os.path.isfile(CONFIG_PATH):
+        raise SystemExit(
+            f"Config ontbreekt: {CONFIG_PATH}\n"
+            f"Kopieer {os.path.basename(CONFIG_EXAMPLE)} -> "
+            f"{os.path.basename(CONFIG_PATH)} en vul je FTP-gegevens in."
+        )
+    cfg = configparser.ConfigParser()
+    cfg.read(CONFIG_PATH, encoding="utf-8")
+    for sectie, sleutel in [("ftp", "host"), ("ftp", "user"), ("ftp", "password"),
+                            ("unzip", "token"), ("unzip", "base_url")]:
+        if not cfg.has_option(sectie, sleutel) or not cfg.get(sectie, sleutel).strip():
+            raise SystemExit(f"Config mist [{sectie}] {sleutel} in {CONFIG_PATH}")
+    return cfg
+
+
+# --------------------------------------------------------------------------- #
+# Stap 1 — zip bouwen
+# --------------------------------------------------------------------------- #
+def bouw_zip() -> None:
+    print("-> Bouw dist/site-upload.zip ...")
+    subprocess.run([sys.executable, os.path.join(DEPLOY, "build-payload.py")], check=True)
+
+
+# --------------------------------------------------------------------------- #
+# Helper — unzip.php/init-web.php met het juiste token inladen
+# --------------------------------------------------------------------------- #
+def _php_met_token(pad: str, token: str) -> bytes:
+    """Lees een PHP-helper en vervang de $token-regel door het config-token,
+    zodat het geüploade bestand en de aangeroepen URL gegarandeerd matchen."""
+    with open(pad, "r", encoding="utf-8") as fh:
+        regels = fh.readlines()
+    for i, regel in enumerate(regels):
+        kaal = regel.lstrip()
+        if kaal.startswith("$token"):
+            indent = regel[: len(regel) - len(kaal)]
+            regels[i] = f"{indent}$token = '{token}';\n"
+            break
+    else:
+        raise SystemExit(f"Geen $token-regel gevonden in {pad}")
+    return "".join(regels).encode("utf-8")
+
+
+# --------------------------------------------------------------------------- #
+# FTP
+# --------------------------------------------------------------------------- #
+def verbind(cfg: configparser.ConfigParser) -> ftplib.FTP:
+    host = cfg.get("ftp", "host")
+    user = cfg.get("ftp", "user")
+    pwd = cfg.get("ftp", "password")
+    port = cfg.getint("ftp", "port", fallback=21)
+    use_tls = cfg.getboolean("ftp", "tls", fallback=True)
+
+    if use_tls:
+        ftp: ftplib.FTP = ftplib.FTP_TLS(context=ssl.create_default_context())
+    else:
+        ftp = ftplib.FTP()
+    ftp.connect(host, port, timeout=30)
+    ftp.login(user, pwd)
+    if isinstance(ftp, ftplib.FTP_TLS):
+        ftp.prot_p()  # versleutel ook het datakanaal
+    ftp.set_pasv(cfg.getboolean("ftp", "passive", fallback=True))
+
+    web_root = cfg.get("ftp", "web_root", fallback="").strip()
+    if web_root:
+        ftp.cwd(web_root)
+    return ftp
+
+
+def upload_bytes(ftp: ftplib.FTP, data: bytes, remote_naam: str) -> None:
+    print(f"  >> {remote_naam}  ({len(data) / 1024:.0f} KB)")
+    ftp.storbinary(f"STOR {remote_naam}", io.BytesIO(data))
+
+
+def upload_bestand(ftp: ftplib.FTP, pad: str, remote_naam: str) -> None:
+    grootte = os.path.getsize(pad)
+    print(f"  >> {remote_naam}  ({grootte / 1024 / 1024:.2f} MB)")
+    with open(pad, "rb") as fh:
+        ftp.storbinary(f"STOR {remote_naam}", fh)
+
+
+def verwijder_stil(ftp: ftplib.FTP, remote_naam: str) -> None:
+    try:
+        ftp.delete(remote_naam)
+        print(f"  xx verwijderd: {remote_naam}")
+    except ftplib.error_perm:
+        pass  # bestond al niet (meer)
+
+
+# --------------------------------------------------------------------------- #
+# HTTP — helper aanroepen
+# --------------------------------------------------------------------------- #
+def roep_helper_aan(base_url: str, bestand: str, token: str) -> str:
+    url = f"{base_url.rstrip('/')}/{bestand}?token={urllib.parse.quote(token)}"
+    print(f"-> Aanroepen: {base_url.rstrip('/')}/{bestand}?token=***")
+    with urllib.request.urlopen(url, timeout=180) as resp:  # noqa: S310 (eigen host)
+        tekst = resp.read().decode("utf-8", "replace")
+    print("".join(f"    {r}\n" for r in tekst.splitlines()))
+    return tekst
+
+
+# --------------------------------------------------------------------------- #
+# Hoofdstroom
+# --------------------------------------------------------------------------- #
+def main() -> None:
+    p = argparse.ArgumentParser(description="Publiceer de app naar de gedeelde host.")
+    p.add_argument("--skip-build", action="store_true", help="bestaande dist/site-upload.zip gebruiken")
+    p.add_argument("--no-cleanup", action="store_true", help="unzip.php + zip op de server laten staan")
+    p.add_argument("--init", action="store_true", help="ook init-web.php uploaden + draaien (eerste keer)")
+    p.add_argument("--dry-run", action="store_true", help="toon stappen, verbind/upload niet")
+    args = p.parse_args()
+
+    cfg = laad_config()
+    token = cfg.get("unzip", "token")
+    base_url = cfg.get("unzip", "base_url")
+
+    # Stap 1 — zip
+    if not args.skip_build:
+        if not args.dry_run:
+            bouw_zip()
+        else:
+            print("-> [dry-run] zou dist/site-upload.zip bouwen")
+    if not os.path.isfile(ZIP_PATH):
+        raise SystemExit(f"Zip ontbreekt: {ZIP_PATH} (laat --skip-build weg om te bouwen)")
+
+    unzip_bytes = _php_met_token(UNZIP_PHP, token)
+
+    if args.dry_run:
+        print(f"-> [dry-run] zou via FTP naar {cfg.get('ftp', 'host')} uploaden:")
+        print(f"      site-upload.zip  ({os.path.getsize(ZIP_PATH) / 1024 / 1024:.2f} MB)")
+        print("      unzip.php (met config-token)")
+        if args.init:
+            print("      init-web.php (met config-token)")
+        print(f"-> [dry-run] zou {base_url}/unzip.php?token=*** aanroepen")
+        if args.init:
+            print(f"-> [dry-run] zou {base_url}/init-web.php?token=*** aanroepen")
+        print(f"-> [dry-run] opruimen: {'nee' if args.no_cleanup else 'ja'}")
+        return
+
+    # Stap 2 — upload
+    print(f"-> Verbinden met {cfg.get('ftp', 'host')} ...")
+    ftp = verbind(cfg)
+    try:
+        upload_bestand(ftp, ZIP_PATH, "site-upload.zip")
+        upload_bytes(ftp, unzip_bytes, "unzip.php")
+
+        # Stap 3 — uitpakken
+        uitvoer = roep_helper_aan(base_url, "unzip.php", token)
+        if "Klaar" not in uitvoer:
+            raise SystemExit("Uitpakken lijkt mislukt — zie de uitvoer hierboven. "
+                             "Niets opgeruimd zodat je het kunt onderzoeken.")
+
+        # Stap 5 (optioneel) — schema initialiseren
+        if args.init:
+            init_bytes = _php_met_token(INITWEB_PHP, token)
+            upload_bytes(ftp, init_bytes, "init-web.php")
+            roep_helper_aan(base_url, "init-web.php", token)
+
+        # Stap 4 — opruimen
+        if not args.no_cleanup:
+            print("-> Opruimen op de server ...")
+            verwijder_stil(ftp, "unzip.php")
+            verwijder_stil(ftp, "site-upload.zip")
+            if args.init:
+                verwijder_stil(ftp, "init-web.php")
+        else:
+            print("-> --no-cleanup: VERWIJDER unzip.php + site-upload.zip straks zelf!")
+    finally:
+        ftp.quit()
+
+    print("\nOK: Publicatie afgerond. Controleer https://" + cfg.get("ftp", "host") + "/")
+
+
+if __name__ == "__main__":
+    main()

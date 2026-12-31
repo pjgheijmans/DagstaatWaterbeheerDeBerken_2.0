@@ -1,0 +1,22 @@
+; Configuratie voor deploy/publish.py — kopieer naar publish.config.ini en vul in.
+; publish.config.ini staat in .gitignore (bevat je FTP-wachtwoord) — deel het niet.
+
+[ftp]
+host = ftp.debercken.nl
+user = JOUW-FTP-GEBRUIKER
+password = JOUW-FTP-WACHTWOORD
+port = 21
+; tls = true  → FTPS (expliciete TLS, aanbevolen). Zet op false alleen als de host
+; geen FTPS ondersteunt (platte FTP; dan reist je wachtwoord onversleuteld).
+tls = true
+passive = true
+; web_root = de map waarin index.php/.htaccess/app/ komen te staan. Leeg = de map
+; waarin je na FTP-login meteen landt. Anders bijv. htdocs, www of public_html.
+web_root =
+
+[unzip]
+; base_url = publieke URL van de web-root (waar unzip.php/init-web.php te bereiken zijn).
+base_url = https://waterbeheer.debercken.nl
+; token = geheime sleutel; publish.py zet exact dit token in de geüploade
+; unzip.php/init-web.php én in de aanroep-URL, dus kies iets langs en uniek.
+token = KIES-EEN-LANG-GEHEIM-TOKEN
