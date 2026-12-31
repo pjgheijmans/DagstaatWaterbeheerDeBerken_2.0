@@ -171,8 +171,8 @@ erDiagram
 (bad_id, datum, actie_type)`, `rondetaken_voltooid (taak_sleutel, datum)`,
 `limieten.parameter_naam`, `gebruikers.inlognaam`, `configuratie.sleutel`; de
 overige daily-tabellen zijn uniek op `datum`. `LIMIETEN` bevat ook de
-actie-drempelwaarden (`actie_*`) en de seizoengrenzen (`seizoen_begin/eind` als
-YYYYMMDD).
+actie-drempelwaarden (`actie_*`). De seizoengrenzen (`seizoen_begin/eind`) staan
+als ISO-datum in `CONFIGURATIE` (verplaatst uit `LIMIETEN`, #115).
 
 ## Optimistische concurrency & attributie
 

@@ -1,35 +1,13 @@
 /**
- * Pure-functie tests voor LimietenModule: datumconversies, normalisatie
- * (achterwaartse compatibiliteit van hernoemde parameters) en een
- * consistentie-invariant tussen GROEPEN en LABELS.
+ * Pure-functie tests voor LimietenModule: normalisatie (achterwaartse
+ * compatibiliteit van hernoemde parameters) en een consistentie-invariant tussen
+ * GROEPEN en LABELS.
  */
 export {};
 
 const LimietenModule = require('../../../frontend/js/limieten.js');
 
 const mod = new LimietenModule({}); // _-helpers gebruiken this.app niet
-
-describe('LimietenModule datumconversies', () => {
-    it('_yyyymmddNaarIso zet een YYYYMMDD-getal om naar ISO', () => {
-        expect(mod._yyyymmddNaarIso(20260715)).toBe('2026-07-15');
-    });
-
-    it('_yyyymmddNaarIso geeft leeg terug bij 0/leeg', () => {
-        expect(mod._yyyymmddNaarIso(0)).toBe('');
-    });
-
-    it('_isoNaarYyyymmdd zet ISO om naar een YYYYMMDD-getal', () => {
-        expect(mod._isoNaarYyyymmdd('2026-07-15')).toBe(20260715);
-    });
-
-    it('_isoNaarYyyymmdd geeft 0 terug bij lege invoer', () => {
-        expect(mod._isoNaarYyyymmdd('')).toBe(0);
-    });
-
-    it('conversies zijn elkaars inverse', () => {
-        expect(mod._yyyymmddNaarIso(mod._isoNaarYyyymmdd('2026-04-25'))).toBe('2026-04-25');
-    });
-});
 
 describe('LimietenModule._normaliseer', () => {
     it('mapt hernoemde parameters naar hun nieuwe namen en verwijdert de oude', () => {
@@ -91,5 +69,14 @@ describe('LimietenModule GROEPEN/LABELS consistentie', () => {
     it('splitst de drempelwaarden in Diep/Ondiep en Peuterbad', () => {
         const titels = LimietenModule.DREMPEL_GROEPEN.map((g: any) => g.titel);
         expect(titels).toEqual(['Diep / Ondiep', 'Peuterbad']);
+    });
+
+    it('bevat geen seizoensparameters meer (#115: verhuisd naar configuratie)', () => {
+        const alleParams = [...LimietenModule.GROEPEN, ...LimietenModule.DREMPEL_GROEPEN].flatMap(
+            (g: any) => g.params,
+        );
+        expect(alleParams).not.toContain('seizoen_begin');
+        expect(alleParams).not.toContain('seizoen_eind');
+        expect(LimietenModule.LABELS.seizoen_begin).toBeUndefined();
     });
 });

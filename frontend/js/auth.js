@@ -205,6 +205,9 @@ class AuthModule {
         }
 
         if (isDagstaat) {
+            // Seizoensgrenzen (datumnavigatie) komen uit de configuratie en zijn voor
+            // elke rol leesbaar; los van de limieten laden zodat de kiezer meteen klopt.
+            this.app.nav.laadSeizoen();
             this.app.limieten.laadLimietenVanServer().then(() => {
                 if (rol === 'waterbeheer')
                     this.app.metingen.wisselBadPagina(this.app.state.huidigeBadPagina);

@@ -69,8 +69,6 @@ class LimietenModule {
             actie_gebonden_chloor_max: 'Gebonden chloor max (mg/l)',
             actie_chloor_peuterbad_min: 'Chloor min (vat)',
             actie_zwavelzuur_peuterbad_min: 'Zwavelzuur min (vat)',
-            seizoen_begin: 'Begin seizoen',
-            seizoen_eind: 'Eind seizoen',
         };
     }
 
@@ -110,13 +108,6 @@ class LimietenModule {
                 titel: 'Coördinatoren – Chloor',
                 info: 'Chloor Vrij geldt ook als grenswaarde voor de waterbeheer-meting (chloor_waarde).',
                 params: ['chloor_vrij', 'chloor_totaal', 'chloor_gebonden'],
-            },
-            {
-                titel: 'Seizoen',
-                info: 'Begin- en einddatum van het seizoen. Datumnavigatie kan niet buiten deze grenzen.',
-                enkelvoudig: true,
-                datum: true,
-                params: ['seizoen_begin', 'seizoen_eind'],
             },
         ];
     }
@@ -159,20 +150,6 @@ class LimietenModule {
         ];
     }
 
-    // ── Conversie hulpfuncties ────────────────────────────────────────────
-
-    /** YYYYMMDD integer → ISO datumstring */
-    _yyyymmddNaarIso(val) {
-        if (!val) return '';
-        const s = String(Math.round(val)).padStart(8, '0');
-        return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
-    }
-
-    /** ISO datumstring → YYYYMMDD integer */
-    _isoNaarYyyymmdd(iso) {
-        return iso ? parseInt(iso.replace(/-/g, ''), 10) : 0;
-    }
-
     // ── Laden ─────────────────────────────────────────────────────────────
 
     /** Laad limieten van de server en render de beheertabel. */
@@ -182,7 +159,6 @@ class LimietenModule {
             const limieten = await res.json();
             this.app.state.actieveLimieten = this._normaliseer(limieten);
             this._bouwBeheertabel();
-            this.app.nav.pasSeizoenAan();
         } catch (f) {
             console.error('Kon limieten niet laden', f);
         }
@@ -240,18 +216,14 @@ class LimietenModule {
                 html += `<p style="font-size:13px;color:#666;margin:-8px 0 10px;">${groep.info}</p>`;
 
             if (groep.enkelvoudig) {
-                const isDatum = !!groep.datum;
                 html += `<table class="categorie-tabel">
-                    <thead><tr><th>Parameter</th><th>${isDatum ? 'Datum' : 'Drempelwaarde'}</th></tr></thead><tbody>`;
+                    <thead><tr><th>Parameter</th><th>Drempelwaarde</th></tr></thead><tbody>`;
                 groep.params.forEach((param) => {
                     const val = limieten[param] || { min: 0, max: '' };
                     const label = labels[param] || param;
-                    const invoer = isDatum
-                        ? `<input type="date" class="l-max l-datum" value="${this._yyyymmddNaarIso(val.max)}">`
-                        : `<input type="number" class="l-max" step="0.01" value="${val.max}">`;
                     html += `<tr data-limiet-param="${param}">
                         <td><b>${label}</b></td>
-                        <td>${invoer}<input type="hidden" class="l-min" value="0"></td></tr>`;
+                        <td><input type="number" class="l-max" step="0.01" value="${val.max}"><input type="hidden" class="l-min" value="0"></td></tr>`;
                 });
             } else {
                 html += `<table class="categorie-tabel">
@@ -305,9 +277,7 @@ class LimietenModule {
         for (const rij of rijen) {
             const param = rij.getAttribute('data-limiet-param');
             const maxEl = rij.querySelector('.l-max');
-            const maxVal = maxEl.classList.contains('l-datum')
-                ? this._isoNaarYyyymmdd(maxEl.value)
-                : parseFloat(maxEl.value);
+            const maxVal = parseFloat(maxEl.value);
             const payload = {
                 parameter_naam: param,
                 min_waarde: parseFloat(rij.querySelector('.l-min').value),

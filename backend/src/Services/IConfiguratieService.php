@@ -15,6 +15,13 @@ interface IConfiguratieService
     /** @return array<int,array{sleutel:string,waarde:string,omschrijving:?string,type:string}> */
     public function getAll(): array;
 
+    /**
+     * Seizoensgrenzen (ISO-datums) voor de datumnavigatie — leesbaar voor elke
+     * ingelogde gebruiker.
+     * @return array{begin:string,eind:string}
+     */
+    public function getSeizoen(): array;
+
     /** Sessie-time-out in milliseconden (uit de cache/defaults). */
     public function getSessieTimeoutMs(): int;
 

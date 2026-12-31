@@ -64,7 +64,8 @@ class ConfiguratieModule {
             (Array.isArray(items) ? items : []).forEach((item) => {
                 const sleutel = String(item.sleutel);
                 const label = item.omschrijving || sleutel;
-                const type = item.type === 'getal' ? 'number' : 'text';
+                const type =
+                    item.type === 'getal' ? 'number' : item.type === 'datum' ? 'date' : 'text';
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td><b>${label}</b><br><span style="font-size:12px;color:#888;">${sleutel}</span></td>

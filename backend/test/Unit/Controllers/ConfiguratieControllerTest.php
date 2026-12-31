@@ -22,6 +22,20 @@ final class ConfiguratieControllerTest extends AppTestCase
         self::assertSame('sessie_timeout_minuten', $this->json($res)[0]['sleutel']);
     }
 
+    public function testGetSeizoen(): void
+    {
+        $svc = $this->createMock(IConfiguratieService::class);
+        $svc->method('getSeizoen')->willReturn(['begin' => '2026-04-25', 'eind' => '2026-09-01']);
+        $this->override(IConfiguratieService::class, $svc);
+
+        // Alleen AuthMiddleware op /api/seizoen: elke ingelogde gebruiker mag lezen.
+        $res = $this->dispatch('GET', '/api/seizoen', ['gebruiker' => $this->gebruiker([])]);
+
+        self::assertSame(200, $res->getStatusCode());
+        self::assertSame('2026-04-25', $this->json($res)['begin']);
+        self::assertSame('2026-09-01', $this->json($res)['eind']);
+    }
+
     public function testUpdate(): void
     {
         $svc = $this->createMock(IConfiguratieService::class);

@@ -18,7 +18,11 @@ use Zwembad\Repositories\IConfiguratieRepository;
 class ConfiguratieService implements IConfiguratieService
 {
     /** Defaults + de toegestane sleutels. */
-    private const DEFAULTS = ['sessie_timeout_minuten' => '5'];
+    private const DEFAULTS = [
+        'sessie_timeout_minuten' => '5',
+        'seizoen_begin' => '2026-04-25',
+        'seizoen_eind' => '2026-09-01',
+    ];
 
     /** @var array<string,string> */
     private array $cache = [];
@@ -42,6 +46,22 @@ class ConfiguratieService implements IConfiguratieService
     public function getAll(): array
     {
         return $this->repo->getAll();
+    }
+
+    /**
+     * Seizoensgrenzen (ISO-datums) voor de datumnavigatie. Apart endpoint zodat elke
+     * ingelogde gebruiker ze kan lezen — de volledige configuratie is beheer-only.
+     *
+     * @return array{begin:string,eind:string}
+     */
+    public function getSeizoen(): array
+    {
+        $this->laadCache();
+
+        return [
+            'begin' => $this->waarde('seizoen_begin') ?? '',
+            'eind' => $this->waarde('seizoen_eind') ?? '',
+        ];
     }
 
     public function getSessieTimeoutMs(): int
@@ -76,6 +96,12 @@ class ConfiguratieService implements IConfiguratieService
                     'Sessie-time-out moet een geheel getal tussen 1 en 1440 minuten zijn.',
                     400,
                 );
+            }
+        }
+        if ($sleutel === 'seizoen_begin' || $sleutel === 'seizoen_eind') {
+            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $waarde, $m) !== 1
+                || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+                throw new AppError('Seizoensdatum moet een geldige datum zijn (JJJJ-MM-DD).', 400);
             }
         }
     }
