@@ -40,8 +40,10 @@ services:
         container_name: zwembad_web
         restart: unless-stopped
         ports:
-            # 8080 valt binnen een door Windows/WinNAT gereserveerde poortrange
-            # (bind: access forbidden). 8888 ligt buiten die range.
+            # 8888 als veilige standaard: 8080 kan op Windows binnen een door WinNAT
+            # gereserveerde poortrange vallen ("bind: access forbidden"). Dat hangt per
+            # machine af van de actieve reserveringen (zie `netsh interface ipv4 show
+            # excludedportrange protocol=tcp`) — op sommige setups werkt 8080 wel.
             - '8888:80'
         environment:
             - DB_HOST=db
