@@ -156,6 +156,9 @@ class AuthModule {
             if (zichtbaar && !beginRol) beginRol = rol;
         });
 
+        // Standaard de huidige dag tonen — ook na opnieuw inloggen zonder herladen (#122).
+        this.app.state.zetDatumVandaag();
+
         this.wisselRol(beginRol || 'waterbeheer');
     }
 
