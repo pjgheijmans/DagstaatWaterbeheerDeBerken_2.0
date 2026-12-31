@@ -9,6 +9,9 @@ port = 21
 ; tls = true  → FTPS (expliciete TLS, aanbevolen). Zet op false alleen als de host
 ; geen FTPS ondersteunt (platte FTP; dan reist je wachtwoord onversleuteld).
 tls = true
+; tls_verify = false als de host een self-signed certificaat gebruikt (veel shared
+; hosts). Het kanaal blijft dan versleuteld; alleen de certificaatcontrole vervalt.
+tls_verify = true
 passive = true
 ; web_root = de map waarin index.php/.htaccess/app/ komen te staan. Leeg = de map
 ; waarin je na FTP-login meteen landt. Anders bijv. htdocs, www of public_html.

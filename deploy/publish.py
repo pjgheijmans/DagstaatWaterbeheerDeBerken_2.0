@@ -115,13 +115,30 @@ def verbind(cfg: configparser.ConfigParser) -> ftplib.FTP:
     pwd = cfg.get("ftp", "password")
     port = cfg.getint("ftp", "port", fallback=21)
     use_tls = cfg.getboolean("ftp", "tls", fallback=True)
+    verify = cfg.getboolean("ftp", "tls_verify", fallback=True)
 
     if use_tls:
-        ftp: ftplib.FTP = ftplib.FTP_TLS(context=ssl.create_default_context())
+        ctx = ssl.create_default_context()
+        if not verify:
+            # Veel shared hosts gebruiken een self-signed FTPS-certificaat. Verificatie
+            # uitzetten houdt het kanaal nog steeds VERSLEUTELD (wachtwoord + data), maar
+            # authenticeert de server niet. Zet tls_verify=true zodra de host een geldig
+            # (CA-ondertekend) certificaat heeft.
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+        ftp: ftplib.FTP = ftplib.FTP_TLS(context=ctx)
     else:
         ftp = ftplib.FTP()
     ftp.connect(host, port, timeout=30)
-    ftp.login(user, pwd)
+    try:
+        ftp.login(user, pwd)
+    except ssl.SSLCertVerificationError as e:
+        raise SystemExit(
+            "FTPS-certificaat afgewezen: " + str(e) + "\n"
+            "De host gebruikt waarschijnlijk een self-signed certificaat. Zet in "
+            "deploy/publish.config.ini onder [ftp]:  tls_verify = false\n"
+            "(kanaal blijft versleuteld; alleen de certificaatcontrole vervalt)."
+        ) from e
     if isinstance(ftp, ftplib.FTP_TLS):
         ftp.prot_p()  # versleutel ook het datakanaal
     ftp.set_pasv(cfg.getboolean("ftp", "passive", fallback=True))
