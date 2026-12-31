@@ -30,6 +30,7 @@ import datetime
 import ftplib
 import io
 import os
+import re
 import secrets
 import ssl
 import subprocess
@@ -45,6 +46,59 @@ UNZIP_PHP = os.path.join(DEPLOY, "htdocs", "unzip.php")
 INITWEB_PHP = os.path.join(DEPLOY, "htdocs", "init-web.php")
 CONFIG_PATH = os.path.join(DEPLOY, "publish.config.ini")
 CONFIG_EXAMPLE = os.path.join(DEPLOY, "publish.config.ini.example")
+
+# Sentinel die unzip.php bij succes print; publish.py checkt hierop i.p.v. op prozatekst.
+UNZIP_OK = "__UNZIP_OK__"
+
+# Ingebouwde unzip.php — fallback als deploy/htdocs/unzip.php ontbreekt (die staat in
+# .gitignore, dus is afwezig op een verse clone). Token wordt door _vul_token gevuld.
+# Raw string: PHP-escapes als \n blijven letterlijk staan.
+UNZIP_PHP_TEMPLATE = r"""<?php
+
+declare(strict_types=1);
+
+/**
+ * EENMALIGE server-side uitpakker (gegenereerd door deploy/publish.py).
+ * Pakt site-upload.zip uit in de web-root. Verwijder dit bestand + de zip na gebruik;
+ * publish.py doet dat normaal automatisch.
+ */
+
+$token  = '__TOKEN__';
+$zipPad = __DIR__ . '/site-upload.zip';
+$doel   = __DIR__;
+
+header('Content-Type: text/plain; charset=utf-8');
+
+if (!hash_equals($token, (string) ($_GET['token'] ?? ''))) {
+    http_response_code(403);
+    exit("Verboden: ongeldig of ontbrekend token.\n");
+}
+if (!class_exists('ZipArchive')) {
+    http_response_code(500);
+    exit("ZipArchive niet beschikbaar op deze host (ext-zip ontbreekt).\n");
+}
+if (!is_file($zipPad)) {
+    http_response_code(404);
+    exit("Zip niet gevonden: $zipPad\n");
+}
+
+$zip = new ZipArchive();
+$res = $zip->open($zipPad, ZipArchive::CHECKCONS);
+if ($res !== true) {
+    http_response_code(500);
+    exit("Zip kan niet geopend worden (code $res) - upload opnieuw in binaire modus.\n");
+}
+echo "Bestanden in zip: {$zip->numFiles}\n";
+if (!$zip->extractTo($doel)) {
+    $zip->close();
+    http_response_code(500);
+    exit("Uitpakken mislukt - controleer de schrijfrechten van de doelmap.\n");
+}
+$zip->close();
+echo "Uitgepakt naar: $doel\n";
+echo "__UNZIP_OK__\n";
+echo "Klaar.\n";
+"""
 
 
 # --------------------------------------------------------------------------- #
@@ -95,16 +149,33 @@ def _php_met_token(pad: str, token: str) -> bytes:
     """Lees een PHP-helper en vervang de $token-regel door het config-token,
     zodat het geüploade bestand en de aangeroepen URL gegarandeerd matchen."""
     with open(pad, "r", encoding="utf-8") as fh:
-        regels = fh.readlines()
-    for i, regel in enumerate(regels):
-        kaal = regel.lstrip()
-        if kaal.startswith("$token"):
-            indent = regel[: len(regel) - len(kaal)]
-            regels[i] = f"{indent}$token = '{token}';\n"
-            break
-    else:
-        raise SystemExit(f"Geen $token-regel gevonden in {pad}")
-    return "".join(regels).encode("utf-8")
+        bron = fh.read()
+    return _vul_token(bron, token, bron=pad).encode("utf-8")
+
+
+def _vul_token(php: str, token: str, bron: str = "PHP") -> str:
+    """Vervang precies de `$token = '...';`-toewijzing door het run-token. Matcht op
+    `$token` + `=` (niet alleen de prefix), zodat een eventuele variabele als
+    `$tokenHash` niet per ongeluk wordt geraakt."""
+    nieuw, n = re.subn(
+        r"\$token\s*=\s*'[^']*'\s*;",
+        f"$token = '{token}';",
+        php,
+        count=1,
+    )
+    if n != 1:
+        raise SystemExit(f"Geen `$token = '...';`-regel gevonden in {bron}")
+    return nieuw
+
+
+def maak_unzip_php(token: str) -> bytes:
+    """Lever de unzip.php-bron met het run-token erin. Gebruikt een eigen kopie op
+    schijf (deploy/htdocs/unzip.php) als die bestaat — handig als je 'm hebt aangepast
+    — en valt anders terug op de ingebouwde sjabloon, zodat publish.py ook op een
+    verse clone werkt (unzip.php staat in .gitignore)."""
+    if os.path.isfile(UNZIP_PHP):
+        return _php_met_token(UNZIP_PHP, token)
+    return _vul_token(UNZIP_PHP_TEMPLATE, token, bron="ingebouwde sjabloon").encode("utf-8")
 
 
 # --------------------------------------------------------------------------- #
@@ -202,12 +273,20 @@ def upload_bestand(ftp: ftplib.FTP, pad: str, remote_naam: str) -> None:
         ftp.storbinary(f"STOR {remote_naam}", fh)
 
 
-def verwijder_stil(ftp: ftplib.FTP, remote_naam: str) -> None:
+def verwijder_stil(ftp: ftplib.FTP, remote_naam: str, gevoelig: bool = False) -> None:
+    """Verwijder een bestand van de server. Mislukken mag het opruimen nooit laten
+    crashen; bij een echte fout (niet 'bestond niet') waarschuwen we juist luid —
+    zeker voor de zip, die settings.local.php met het DB-wachtwoord bevat."""
     try:
         ftp.delete(remote_naam)
         print(f"  xx verwijderd: {remote_naam}")
     except ftplib.error_perm:
         pass  # bestond al niet (meer)
+    except ftplib.all_errors as e:  # verbinding weg, error_temp, enz.
+        print(f"  ! LET OP: kon {remote_naam} NIET verwijderen ({e}).")
+        if gevoelig:
+            print(f"    Verwijder {remote_naam} HANDMATIG van de server: het bevat "
+                  "settings.local.php met je DB-wachtwoord en is nu publiek opvraagbaar.")
 
 
 # --------------------------------------------------------------------------- #
@@ -265,14 +344,13 @@ def main() -> None:
             bouw_zip()
         else:
             print("-> [dry-run] zou dist/site-upload.zip bouwen")
-    if not os.path.isfile(ZIP_PATH):
-        raise SystemExit(f"Zip ontbreekt: {ZIP_PATH} (laat --skip-build weg om te bouwen)")
 
-    unzip_bytes = _php_met_token(UNZIP_PHP, token)
-
+    # Dry-run toont alleen het plan — geen vereiste zip, geen verbinding.
     if args.dry_run:
+        zip_info = (f"{os.path.getsize(ZIP_PATH) / 1024 / 1024:.2f} MB"
+                    if os.path.isfile(ZIP_PATH) else "nog niet gebouwd")
         print(f"-> [dry-run] zou via FTP naar {cfg.get('ftp', 'host')} uploaden:")
-        print(f"      site-upload.zip  ({os.path.getsize(ZIP_PATH) / 1024 / 1024:.2f} MB)")
+        print(f"      site-upload.zip  ({zip_info})")
         print("      unzip.php (met run-token)")
         if args.init:
             print("      init-web.php (met run-token)")
@@ -281,6 +359,10 @@ def main() -> None:
             print(f"-> [dry-run] zou {base_url}/init-web.php?token=*** aanroepen")
         print(f"-> [dry-run] opruimen: {'nee' if args.no_cleanup else 'ja'}")
         return
+
+    if not os.path.isfile(ZIP_PATH):
+        raise SystemExit(f"Zip ontbreekt: {ZIP_PATH} (laat --skip-build weg om te bouwen)")
+    unzip_bytes = maak_unzip_php(token)
 
     # Stap 2 — upload
     print(f"-> Verbinden met {cfg.get('ftp', 'host')} ...")
@@ -291,7 +373,7 @@ def main() -> None:
 
         # Stap 3 — uitpakken
         uitvoer = roep_helper_aan(base_url, "unzip.php", token, https_verify)
-        if "Klaar" not in uitvoer:
+        if UNZIP_OK not in uitvoer and "Klaar" not in uitvoer:
             raise SystemExit("Uitpakken lijkt mislukt — zie de uitvoer hierboven. "
                              "Niets opgeruimd zodat je het kunt onderzoeken.")
 
@@ -305,13 +387,22 @@ def main() -> None:
         if not args.no_cleanup:
             print("-> Opruimen op de server ...")
             verwijder_stil(ftp, "unzip.php")
-            verwijder_stil(ftp, "site-upload.zip")
+            verwijder_stil(ftp, "site-upload.zip", gevoelig=True)
             if args.init:
                 verwijder_stil(ftp, "init-web.php")
         else:
-            print("-> --no-cleanup: VERWIJDER unzip.php + site-upload.zip straks zelf!")
+            print("-> --no-cleanup: VERWIJDER unzip.php + site-upload.zip straks zelf "
+                  "(de zip bevat je DB-wachtwoord)!")
     finally:
-        ftp.quit()
+        # quit() kan op een half-gesloten FTPS-verbinding gooien en zo de echte fout
+        # maskeren; sluiten mag de melding hierboven nooit overschrijven.
+        try:
+            ftp.quit()
+        except Exception:
+            try:
+                ftp.close()
+            except Exception:
+                pass
 
     print("\nOK: Publicatie afgerond. Controleer " + base_url.rstrip("/") + "/")
 
