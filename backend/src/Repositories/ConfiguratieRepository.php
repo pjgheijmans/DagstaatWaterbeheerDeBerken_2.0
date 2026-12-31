@@ -18,6 +18,8 @@ class ConfiguratieRepository implements IConfiguratieRepository
      */
     private const DEFAULT_CONFIGURATIE = [
         ['sleutel' => 'sessie_timeout_minuten', 'waarde' => '5', 'omschrijving' => 'Sessie-time-out (idle/sliding) in minuten', 'type' => 'getal'],
+        ['sleutel' => 'seizoen_begin', 'waarde' => '2026-04-25', 'omschrijving' => 'Begin van het seizoen (ondergrens datumnavigatie)', 'type' => 'datum'],
+        ['sleutel' => 'seizoen_eind', 'waarde' => '2026-09-01', 'omschrijving' => 'Eind van het seizoen (bovengrens datumnavigatie)', 'type' => 'datum'],
     ];
 
     public function __construct(private PDO $pdo)

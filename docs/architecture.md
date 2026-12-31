@@ -142,11 +142,11 @@ graph LR
     end
 
     subgraph AD_Tab["Beheerschermen (Administrator)"]
-        AD1["Limieten\n(richtwaarden + actiedrempels\n+ seizoendatums)"]
+        AD1["Limieten\n(richtwaarden + actiedrempels)"]
         AD1b["Actie-teksten\n(bewerkbare sjablonen)"]
         AD2["Gebruikersbeheer"]
         AD3["Database Beheer\n(export/import/truncate)"]
-        AD5["Configuratie\n(o.a. sessie-time-out)"]
+        AD5["Configuratie\n(o.a. sessie-time-out, seizoendatums)"]
     end
 
     TR["Trendanalyse\n(Chart.js)"]

@@ -72,6 +72,10 @@ return function (App $app): void {
     // (defaults ophalen + opslaan) blijft voorbehouden aan het beheer-domein.
     $app->get('/api/limieten', [LimietenController::class, 'getAll'])
         ->add(AuthMiddleware::class);
+    // Seizoensgrenzen (datumnavigatie) zijn, net als de limieten, leesbaar voor élke
+    // ingelogde gebruiker; beheren gebeurt via /api/configuratie (beheer-domein).
+    $app->get('/api/seizoen', [ConfiguratieController::class, 'getSeizoen'])
+        ->add(AuthMiddleware::class);
     $app->get('/api/limieten/defaults', [LimietenController::class, 'getDefaults'])
         ->add($beheerLezen)->add(AuthMiddleware::class);
     $app->post('/api/limieten', [LimietenController::class, 'save'])

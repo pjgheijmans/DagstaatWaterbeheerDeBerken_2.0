@@ -14,6 +14,7 @@ use Zwembad\Validation\Validator;
  * Port van backend/controllers/ConfiguratieController.ts. Beheer-domein.
  *   GET /api/configuratie           (beheer, lezen)    → Configuratie[]
  *   PUT /api/configuratie/{sleutel} (beheer, schrijven)→ { status: 'success' }
+ *   GET /api/seizoen                (elke gebruiker)   → { begin, eind }
  */
 class ConfiguratieController
 {
@@ -24,6 +25,11 @@ class ConfiguratieController
     public function getAll(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         return Json::write($response, $this->service->getAll());
+    }
+
+    public function getSeizoen(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        return Json::write($response, $this->service->getSeizoen());
     }
 
     public function update(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface

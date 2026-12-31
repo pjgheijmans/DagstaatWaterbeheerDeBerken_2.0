@@ -21,22 +21,30 @@ class NavModule {
         return datumStr;
     }
 
-    /** YYYYMMDD-integer → ISO datumstring. */
-    _ymdNaarIso(v) {
-        const s = String(Math.round(v)).padStart(8, '0');
-        return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+    /**
+     * Haal de seizoensgrenzen (ISO-datums) op uit de configuratie en herbegrens de
+     * datumkiezer. Leesbaar voor elke ingelogde gebruiker via /api/seizoen; bij een
+     * fout blijft het seizoen leeg (geen grenzen).
+     */
+    async laadSeizoen() {
+        try {
+            const res = await this.app.api.call('/api/seizoen');
+            const s = await res.json();
+            this.app.state.seizoen = { begin: s.begin || '', eind: s.eind || '' };
+        } catch (f) {
+            console.error('Kon seizoensgrenzen niet laden', f);
+        }
+        this.pasSeizoenAan();
     }
 
     /** ISO-startdatum van het seizoen, of `''` als er geen is ingesteld. */
     _seizoenBeginIso() {
-        const begin = this.app.state.actieveLimieten.seizoen_begin?.max;
-        return begin ? this._ymdNaarIso(begin) : '';
+        return this.app.state.seizoen?.begin || '';
     }
 
     /** ISO-einddatum van het seizoen, of `''` als er geen is ingesteld. */
     _seizoenEindIso() {
-        const eind = this.app.state.actieveLimieten.seizoen_eind?.max;
-        return eind ? this._ymdNaarIso(eind) : '';
+        return this.app.state.seizoen?.eind || '';
     }
 
     /** Onderste toegestane ISO-datum van de kiezer (seizoensbegin). */

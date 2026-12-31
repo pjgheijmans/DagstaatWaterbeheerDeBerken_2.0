@@ -147,6 +147,23 @@ CREATE TABLE IF NOT EXISTS configuratie (
     bijgewerkt_op TIMESTAMP    DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- Migratie (#115): seizoen_begin/seizoen_eind zijn verhuisd van de limieten-tabel
+-- naar de configuratie-tabel. Neem een eventueel bestaande waarde mee (YYYYMMDD →
+-- ISO) en ruim daarna de oude limieten-rijen op. Idempotent: na de DELETE levert de
+-- SELECT niets meer op, en INSERT IGNORE overschrijft een reeds gemigreerde waarde niet.
+INSERT IGNORE INTO configuratie (sleutel, waarde, omschrijving, type)
+SELECT l.parameter_naam,
+       DATE_FORMAT(STR_TO_DATE(CAST(CAST(ROUND(l.max_waarde) AS UNSIGNED) AS CHAR), '%Y%m%d'), '%Y-%m-%d'),
+       CASE l.parameter_naam
+           WHEN 'seizoen_begin' THEN 'Begin van het seizoen (ondergrens datumnavigatie)'
+           ELSE 'Eind van het seizoen (bovengrens datumnavigatie)'
+       END,
+       'datum'
+FROM limieten l
+WHERE l.parameter_naam IN ('seizoen_begin', 'seizoen_eind')
+  AND l.max_waarde > 0;
+DELETE FROM limieten WHERE parameter_naam IN ('seizoen_begin', 'seizoen_eind');
+
 -- Vrij-tekst logboek voor waterbeheerders
 CREATE TABLE IF NOT EXISTS logboek (
     id INT AUTO_INCREMENT PRIMARY KEY,

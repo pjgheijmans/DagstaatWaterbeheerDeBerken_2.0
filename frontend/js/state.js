@@ -20,6 +20,8 @@ class AppState {
         this.gecachteData = [];
         /** @type {Object} Actieve limieten geladen van de server */
         this.actieveLimieten = {};
+        /** @type {{begin:string,eind:string}} Seizoensgrenzen (ISO) uit de configuratie */
+        this.seizoen = { begin: '', eind: '' };
         /** @type {Object|null} Ingelogde gebruiker of null */
         this.ingelogdeGebruiker = null;
 

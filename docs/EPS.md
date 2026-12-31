@@ -791,12 +791,16 @@ but live on a separate screen.
 | Chloor min (vat) (Peuterbad)     | Minimum chlorine vessel level (toddler)       | —     | 0        | 10                  | `actie_chloor_peuterbad_min`     |
 | Zwavelzuur min (vat) (Peuterbad) | Minimum sulphuric-acid vessel level (toddler) | —     | 0        | 5                   | `actie_zwavelzuur_peuterbad_min` |
 
-### A.10 Limieten — Seizoen (season window)
+### A.10 Configuratie — Seizoen (season window)
 
-| Field         | Definition        | Type | Default    | Notes                                         |
-| ------------- | ----------------- | ---- | ---------- | --------------------------------------------- |
-| Begin seizoen | Season start date | date | 2026-04-25 | stored as `YYYYMMDD` integer; bounds date nav |
-| Eind seizoen  | Season end date   | date | 2026-09-01 | stored as `YYYYMMDD` integer                  |
+Beheerd op het Configuratie-scherm (Administrator). Opgeslagen in de
+`configuratie`-tabel als ISO-datum; leesbaar voor elke ingelogde gebruiker via
+`GET /api/seizoen` (de datumnavigatie klemt hierop).
+
+| Field         | Definition        | Type | Default    | Notes                                              |
+| ------------- | ----------------- | ---- | ---------- | -------------------------------------------------- |
+| Begin seizoen | Season start date | date | 2026-04-25 | key `seizoen_begin`, ISO `YYYY-MM-DD`; bounds date nav |
+| Eind seizoen  | Season end date   | date | 2026-09-01 | key `seizoen_eind`, ISO `YYYY-MM-DD`               |
 
 ### A.11 Configuratie (Administrator settings)
 

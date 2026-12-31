@@ -51,8 +51,7 @@ class LimietenRepository implements ILimietenRepository
         ['parameter_naam' => 'actie_gebonden_chloor_max', 'min_waarde' => 0.0, 'max_waarde' => 0.6],
         ['parameter_naam' => 'actie_chloor_peuterbad_min', 'min_waarde' => 0.0, 'max_waarde' => 10.0],
         ['parameter_naam' => 'actie_zwavelzuur_peuterbad_min', 'min_waarde' => 0.0, 'max_waarde' => 5.0],
-        ['parameter_naam' => 'seizoen_begin', 'min_waarde' => 0.0, 'max_waarde' => 20260425.0],
-        ['parameter_naam' => 'seizoen_eind', 'min_waarde' => 0.0, 'max_waarde' => 20260901.0],
+        // seizoen_begin/seizoen_eind zijn verplaatst naar de configuratie-tabel (#115).
     ];
 
     public function __construct(private PDO $pdo)
