@@ -26,9 +26,11 @@ GEBRUIK (vanuit de repo-root of waar dan ook):
 
 import argparse
 import configparser
+import datetime
 import ftplib
 import io
 import os
+import secrets
 import ssl
 import subprocess
 import sys
@@ -56,11 +58,25 @@ def laad_config() -> configparser.ConfigParser:
         )
     cfg = configparser.ConfigParser()
     cfg.read(CONFIG_PATH, encoding="utf-8")
+    # token is NIET verplicht: wordt per run gegenereerd als hij ontbreekt.
     for sectie, sleutel in [("ftp", "host"), ("ftp", "user"), ("ftp", "password"),
-                            ("unzip", "token"), ("unzip", "base_url")]:
+                            ("unzip", "base_url")]:
         if not cfg.has_option(sectie, sleutel) or not cfg.get(sectie, sleutel).strip():
             raise SystemExit(f"Config mist [{sectie}] {sleutel} in {CONFIG_PATH}")
     return cfg
+
+
+def bepaal_token(cfg: configparser.ConfigParser) -> str:
+    """Gebruik een vast token uit de config als dat is ingevuld; genereer anders een
+    vers token per run: leesbare datum-prefix + willekeurig achtervoegsel. De helper
+    staat maar seconden online, en publish.py zet hetzelfde token in zowel het
+    geuploade bestand als de aanroep-URL — dus het hoeft niet vooraf gedeeld te zijn,
+    en willekeurig is veiliger dan een raadbare datum."""
+    uit_config = cfg.get("unzip", "token", fallback="").strip()
+    if uit_config and uit_config != "KIES-EEN-LANG-GEHEIM-TOKEN":
+        return uit_config
+    datum = datetime.date.today().strftime("%Y%m%d")
+    return f"{datum}-{secrets.token_urlsafe(9)}"
 
 
 # --------------------------------------------------------------------------- #
@@ -160,8 +176,9 @@ def main() -> None:
     args = p.parse_args()
 
     cfg = laad_config()
-    token = cfg.get("unzip", "token")
+    token = bepaal_token(cfg)
     base_url = cfg.get("unzip", "base_url")
+    print(f"-> Token voor deze run: {token}")
 
     # Stap 1 — zip
     if not args.skip_build:
@@ -177,9 +194,9 @@ def main() -> None:
     if args.dry_run:
         print(f"-> [dry-run] zou via FTP naar {cfg.get('ftp', 'host')} uploaden:")
         print(f"      site-upload.zip  ({os.path.getsize(ZIP_PATH) / 1024 / 1024:.2f} MB)")
-        print("      unzip.php (met config-token)")
+        print("      unzip.php (met run-token)")
         if args.init:
-            print("      init-web.php (met config-token)")
+            print("      init-web.php (met run-token)")
         print(f"-> [dry-run] zou {base_url}/unzip.php?token=*** aanroepen")
         if args.init:
             print(f"-> [dry-run] zou {base_url}/init-web.php?token=*** aanroepen")

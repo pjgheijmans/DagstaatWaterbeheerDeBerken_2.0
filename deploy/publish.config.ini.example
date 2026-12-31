@@ -17,6 +17,8 @@ web_root =
 [unzip]
 ; base_url = publieke URL van de web-root (waar unzip.php/init-web.php te bereiken zijn).
 base_url = https://waterbeheer.debercken.nl
-; token = geheime sleutel; publish.py zet exact dit token in de geüploade
-; unzip.php/init-web.php én in de aanroep-URL, dus kies iets langs en uniek.
-token = KIES-EEN-LANG-GEHEIM-TOKEN
+; token = OPTIONEEL. Laat dit weg/leeg en publish.py genereert per run zelf een vers
+; token (datum + willekeurig, bijv. 20261231-Ab3xK9zq) en zet dat in zowel het
+; geüploade unzip.php/init-web.php als de aanroep-URL. Vul alleen een eigen vaste
+; waarde in als je dat echt wilt.
+; token =

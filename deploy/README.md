@@ -34,8 +34,10 @@ python deploy/publish.py --init       # ook init-web.php draaien (eerste keer, l
 python deploy/publish.py --dry-run    # toon de stappen zonder te verbinden/uploaden
 ```
 
-Het script zet het token uit `publish.config.ini` zelf in de geüploade
-`unzip.php`/`init-web.php`, dus bestand en aanroep-URL matchen altijd.
+Het script genereert per run zelf een vers token (datum + willekeurig, bijv.
+`20261231-Ab3xK9zq`) en zet dat in zowel de geüploade `unzip.php`/`init-web.php`
+als de aanroep-URL — bestand en URL matchen dus altijd, en er is geen vaste sleutel
+nodig. Wil je toch een vaste waarde, vul dan `token` in `publish.config.ini` in.
 ⚠️ De zip bevat je `settings.local.php` mét DB-wachtwoord — deel 'm niet.
 
 ## Alleen de payload-zip bouwen (handmatig uploaden)
