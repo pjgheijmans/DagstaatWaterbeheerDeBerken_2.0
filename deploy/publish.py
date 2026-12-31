@@ -224,15 +224,20 @@ def roep_helper_aan(base_url: str, bestand: str, token: str, https_verify: bool 
     try:
         with urllib.request.urlopen(url, timeout=180, context=ctx) as resp:  # noqa: S310 (eigen host)
             tekst = resp.read().decode("utf-8", "replace")
-    except ssl.SSLCertVerificationError as e:
-        raise SystemExit(
-            "HTTPS-certificaat van de site afgewezen: " + str(e) + "\n"
-            "Zet in deploy/publish.config.ini onder [unzip]:  https_verify = false"
-        ) from e
     except urllib.error.HTTPError as e:
         tekst = e.read().decode("utf-8", "replace")
         print("".join(f"    {r}\n" for r in tekst.splitlines()))
         raise SystemExit(f"{bestand} gaf HTTP {e.code}. Zie de uitvoer hierboven.") from e
+    except urllib.error.URLError as e:
+        # urllib verpakt een SSL-certificaatfout in een URLError.reason; herken die
+        # en geef een gerichte hint i.p.v. een rauwe traceback.
+        reden = getattr(e, "reason", e)
+        if isinstance(reden, ssl.SSLCertVerificationError):
+            raise SystemExit(
+                "HTTPS-certificaat van de site afgewezen: " + str(reden) + "\n"
+                "Zet in deploy/publish.config.ini onder [unzip]:  https_verify = false"
+            ) from e
+        raise SystemExit(f"Kan {url.split('?')[0]} niet bereiken: {reden}") from e
     print("".join(f"    {r}\n" for r in tekst.splitlines()))
     return tekst
 
@@ -308,7 +313,7 @@ def main() -> None:
     finally:
         ftp.quit()
 
-    print("\nOK: Publicatie afgerond. Controleer https://" + cfg.get("ftp", "host") + "/")
+    print("\nOK: Publicatie afgerond. Controleer " + base_url.rstrip("/") + "/")
 
 
 if __name__ == "__main__":
