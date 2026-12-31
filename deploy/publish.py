@@ -34,6 +34,7 @@ import secrets
 import ssl
 import subprocess
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -109,6 +110,33 @@ def _php_met_token(pad: str, token: str) -> bytes:
 # --------------------------------------------------------------------------- #
 # FTP
 # --------------------------------------------------------------------------- #
+class TolerantFTP_TLS(ftplib.FTP_TLS):
+    """FTP_TLS waarvan storbinary een ontbrekende TLS-afsluiting tolereert.
+
+    Veel FTPS-servers sluiten de LOS data-verbinding na een upload zonder nette
+    TLS close_notify. ftplib's storbinary roept dan conn.unwrap() aan, wat een
+    ssl.SSLEOFError oplevert terwijl de bytes al correct verstuurd zijn. We slikken
+    die afsluit-fout in (alleen rond unwrap) en lezen daarna gewoon het 226-antwoord.
+    """
+
+    def storbinary(self, cmd, fp, blocksize=8192, callback=None, rest=None):
+        self.voidcmd("TYPE I")
+        with self.transfercmd(cmd, rest) as conn:
+            while True:
+                buf = fp.read(blocksize)
+                if not buf:
+                    break
+                conn.sendall(buf)
+                if callback:
+                    callback(buf)
+            if isinstance(conn, ssl.SSLSocket):
+                try:
+                    conn.unwrap()
+                except (ssl.SSLError, OSError):
+                    pass  # server sloot datakanaal zonder nette TLS-shutdown
+        return self.voidresp()
+
+
 def verbind(cfg: configparser.ConfigParser) -> ftplib.FTP:
     host = cfg.get("ftp", "host")
     user = cfg.get("ftp", "user")
@@ -116,9 +144,15 @@ def verbind(cfg: configparser.ConfigParser) -> ftplib.FTP:
     port = cfg.getint("ftp", "port", fallback=21)
     use_tls = cfg.getboolean("ftp", "tls", fallback=True)
     verify = cfg.getboolean("ftp", "tls_verify", fallback=True)
+    data_tls = cfg.getboolean("ftp", "data_tls", fallback=True)
 
     if use_tls:
         ctx = ssl.create_default_context()
+        # ftplib hergebruikt de TLS-sessie van de control-verbinding op de LOS data-
+        # verbinding. Onder TLS 1.3 lukt dat sessie-hergebruik vaak niet, waarna de
+        # server het datakanaal midden in de overdracht afbreekt (WinError 10053).
+        # Max op TLS 1.2 pinnen maakt het hergebruik betrouwbaar (zoals FileZilla).
+        ctx.maximum_version = ssl.TLSVersion.TLSv1_2
         if not verify:
             # Veel shared hosts gebruiken een self-signed FTPS-certificaat. Verificatie
             # uitzetten houdt het kanaal nog steeds VERSLEUTELD (wachtwoord + data), maar
@@ -126,7 +160,7 @@ def verbind(cfg: configparser.ConfigParser) -> ftplib.FTP:
             # (CA-ondertekend) certificaat heeft.
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
-        ftp: ftplib.FTP = ftplib.FTP_TLS(context=ctx)
+        ftp: ftplib.FTP = TolerantFTP_TLS(context=ctx)
     else:
         ftp = ftplib.FTP()
     ftp.connect(host, port, timeout=30)
@@ -140,7 +174,14 @@ def verbind(cfg: configparser.ConfigParser) -> ftplib.FTP:
             "(kanaal blijft versleuteld; alleen de certificaatcontrole vervalt)."
         ) from e
     if isinstance(ftp, ftplib.FTP_TLS):
-        ftp.prot_p()  # versleutel ook het datakanaal
+        if data_tls:
+            ftp.prot_p()  # versleutel ook het datakanaal (aanbevolen)
+        else:
+            # Noodventiel: sommige hosts weigeren een versleuteld datakanaal. PROT C
+            # houdt login/wachtwoord versleuteld (control-kanaal), maar stuurt de
+            # BESTANDSINHOUD onversleuteld. De zip bevat settings.local.php met het
+            # DB-wachtwoord, dus gebruik dit alleen als data_tls=true blijft falen.
+            ftp.prot_c()
     ftp.set_pasv(cfg.getboolean("ftp", "passive", fallback=True))
 
     web_root = cfg.get("ftp", "web_root", fallback="").strip()
@@ -172,11 +213,26 @@ def verwijder_stil(ftp: ftplib.FTP, remote_naam: str) -> None:
 # --------------------------------------------------------------------------- #
 # HTTP — helper aanroepen
 # --------------------------------------------------------------------------- #
-def roep_helper_aan(base_url: str, bestand: str, token: str) -> str:
+def roep_helper_aan(base_url: str, bestand: str, token: str, https_verify: bool = True) -> str:
     url = f"{base_url.rstrip('/')}/{bestand}?token={urllib.parse.quote(token)}"
     print(f"-> Aanroepen: {base_url.rstrip('/')}/{bestand}?token=***")
-    with urllib.request.urlopen(url, timeout=180) as resp:  # noqa: S310 (eigen host)
-        tekst = resp.read().decode("utf-8", "replace")
+    ctx = None
+    if url.startswith("https") and not https_verify:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    try:
+        with urllib.request.urlopen(url, timeout=180, context=ctx) as resp:  # noqa: S310 (eigen host)
+            tekst = resp.read().decode("utf-8", "replace")
+    except ssl.SSLCertVerificationError as e:
+        raise SystemExit(
+            "HTTPS-certificaat van de site afgewezen: " + str(e) + "\n"
+            "Zet in deploy/publish.config.ini onder [unzip]:  https_verify = false"
+        ) from e
+    except urllib.error.HTTPError as e:
+        tekst = e.read().decode("utf-8", "replace")
+        print("".join(f"    {r}\n" for r in tekst.splitlines()))
+        raise SystemExit(f"{bestand} gaf HTTP {e.code}. Zie de uitvoer hierboven.") from e
     print("".join(f"    {r}\n" for r in tekst.splitlines()))
     return tekst
 
@@ -195,6 +251,7 @@ def main() -> None:
     cfg = laad_config()
     token = bepaal_token(cfg)
     base_url = cfg.get("unzip", "base_url")
+    https_verify = cfg.getboolean("unzip", "https_verify", fallback=True)
     print(f"-> Token voor deze run: {token}")
 
     # Stap 1 — zip
@@ -228,7 +285,7 @@ def main() -> None:
         upload_bytes(ftp, unzip_bytes, "unzip.php")
 
         # Stap 3 — uitpakken
-        uitvoer = roep_helper_aan(base_url, "unzip.php", token)
+        uitvoer = roep_helper_aan(base_url, "unzip.php", token, https_verify)
         if "Klaar" not in uitvoer:
             raise SystemExit("Uitpakken lijkt mislukt — zie de uitvoer hierboven. "
                              "Niets opgeruimd zodat je het kunt onderzoeken.")
@@ -237,7 +294,7 @@ def main() -> None:
         if args.init:
             init_bytes = _php_met_token(INITWEB_PHP, token)
             upload_bytes(ftp, init_bytes, "init-web.php")
-            roep_helper_aan(base_url, "init-web.php", token)
+            roep_helper_aan(base_url, "init-web.php", token, https_verify)
 
         # Stap 4 — opruimen
         if not args.no_cleanup:
