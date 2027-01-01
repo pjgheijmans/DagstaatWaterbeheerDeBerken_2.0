@@ -155,13 +155,17 @@ opstart volgt nog.
 Each procedure lists **preconditions → steps → expected result**. Record the outcome
 (pass/fail + notes) in the TAR.
 
-> **Geautomatiseerd (Playwright, `e2e/`)** — deze procedures draaien nu onbemand via
-> `npm run test:e2e` (geen Claude/MCP nodig): **MP-1** (`mp1-dagstaat.spec.ts`, incl.
-> het concurrency-conflict), **MP-4** (`mp4-limieten.spec.ts`), **MP-6**
-> (`mp6-csv.spec.ts`) en **MP-7** (`mp7-rbac.spec.ts`). Nog handmatig: **MP-2**
-> (coördinator — vereist een coördinator-testaccount), **MP-3** (actie afhandelen —
-> vereist nog de juiste actie-trigger), **MP-5** (deploy-smoke op de host), **MP-8**
-> (destructieve DB-reset) en **MP-9** (sessie-time-out, traag). Zie `e2e/README.md`.
+> **Geautomatiseerd (Playwright, `e2e/`)** — deze procedures draaien onbemand via
+> `npm run test:e2e` (geen Claude/MCP nodig) en in CI (`e2e-tests.yml`, start de
+> Docker-stack):
+>
+> - Standaard mee: **MP-1** (`mp1-dagstaat.spec.ts`, incl. concurrency-conflict),
+>   **MP-2** (`mp2-coordinator.spec.ts`, coördinator via de Admin-API geprovisioned),
+>   **MP-3** (`mp3-actie.spec.ts`), **MP-4** (`mp4-limieten.spec.ts`), **MP-6**
+>   (`mp6-csv.spec.ts`), **MP-7** (`mp7-rbac.spec.ts`).
+> - Achter een vlag (draait in CI met wegwerp-DB): **MP-8** (`mp8-db-reset.spec.ts`,
+>   `E2E_DESTRUCTIVE=1`) en **MP-9** (`mp9-sessie-timeout.spec.ts`, `E2E_SLOW=1`).
+> - Blijft handmatig: **MP-5** (deploy-smoke op de gedeelde host). Zie `e2e/README.md`.
 
 ### MP-1 — Daily water log happy path (EPS W1)
 

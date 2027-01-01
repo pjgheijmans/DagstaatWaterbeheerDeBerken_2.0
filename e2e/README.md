@@ -6,18 +6,34 @@ Claude, MCP of browserextensie nodig.
 
 ## Dekking
 
+Standaard mee in `npm run test:e2e`:
+
 - **`mp1-dagstaat.spec.ts`** — MP-1: meetwaarde opslaan + na herladen behouden, en
   het optimistische-concurrency-conflict (twee sessies, stale save → 409 + popup).
+- **`mp2-coordinator.spec.ts`** — MP-2: een via de Admin-API geprovisioned
+  coördinator-account vult daggegevens in die na herladen bewaard blijven.
+- **`mp3-actie.spec.ts`** — MP-3: meting buiten de drempel roept een actie op die in
+  Taken wordt afgevinkt.
 - **`mp4-limieten.spec.ts`** — MP-4: limiet wijzigen (autosave), persistentie na
   herladen, en "Standaardwaarden" herstellen (zelf-opruimend).
 - **`mp6-csv.spec.ts`** — MP-6: CSV-export en -import van dezelfde tabel (round-trip).
 - **`mp7-rbac.spec.ts`** — MP-7: zichtbare navigatie per rol matcht de API-guards
   (Administrator vs Waterbeheerder; verboden endpoint → 403).
 
-Nog te automatiseren: **MP-2** (coördinator — vereist een coördinator-testaccount),
-**MP-3** (actie afhandelen — vereist nog de juiste meetwaarde-trigger), **MP-8**
-(destructieve DB-reset, achter een vlag) en **MP-9** (sessie-time-out, traag). **MP-5**
-(deploy-smoke op de gedeelde host) blijft handmatig.
+Achter een vlag (standaard overgeslagen; draaien in CI met een wegwerp-DB):
+
+- **`mp8-db-reset.spec.ts`** — MP-8: volledige DB-reset met dubbele bevestiging →
+  uitgelogd. **Destructief**; alleen met `E2E_DESTRUCTIVE=1`.
+- **`mp9-sessie-timeout.spec.ts`** — MP-9: sessie verloopt na inactiviteit. Traag
+  (~70 s); alleen met `E2E_SLOW=1`.
+
+**MP-5** (deploy-smoke op de gedeelde host) blijft handmatig.
+
+## CI
+
+`.github/workflows/e2e-tests.yml` start de Docker-stack (web + db), wacht tot de app
+antwoordt en draait `npm run test:e2e` met `E2E_DESTRUCTIVE=1` en `E2E_SLOW=1` (de DB
+is daar een wegwerp-exemplaar). Het Playwright-rapport wordt als artefact bewaard.
 
 ## Draaien
 
