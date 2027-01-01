@@ -89,12 +89,12 @@ docker compose exec web composer test:integration  # integration (needs MySQL)
 # Frontend (repo root, Node)
 npm test
 
-# End-to-end (Playwright, vereist een draaiende app op :8888 — zie e2e/README.md)
+# End-to-end (Playwright, vereist een draaiende app op :8888 — zie test/e2e/README.md)
 npm run test:e2e
 ```
 
 CI runs the unit/integration/frontend suites on every push/PR (`php-tests.yml`,
-`frontend-tests.yml`). The Playwright E2E-suite (`e2e/`) automatiseert een deel van de
+`frontend-tests.yml`). The Playwright E2E-suite (`test/e2e/`) automatiseert een deel van de
 demonstratieprocedures (§4) en draait lokaal/handmatig; een CI-workflow die de stack
 opstart volgt nog.
 
@@ -155,7 +155,7 @@ opstart volgt nog.
 Each procedure lists **preconditions → steps → expected result**. Record the outcome
 (pass/fail + notes) in the TAR.
 
-> **Geautomatiseerd (Playwright, `e2e/`)** — deze procedures draaien onbemand via
+> **Geautomatiseerd (Playwright, `test/e2e/`)** — deze procedures draaien onbemand via
 > `npm run test:e2e` (geen Claude/MCP nodig) en in CI (`e2e-tests.yml`, start de
 > Docker-stack):
 >
@@ -165,7 +165,7 @@ Each procedure lists **preconditions → steps → expected result**. Record the
 >   (`mp6-csv.spec.ts`), **MP-7** (`mp7-rbac.spec.ts`).
 > - Achter een vlag (draait in CI met wegwerp-DB): **MP-8** (`mp8-db-reset.spec.ts`,
 >   `E2E_DESTRUCTIVE=1`) en **MP-9** (`mp9-sessie-timeout.spec.ts`, `E2E_SLOW=1`).
-> - Blijft handmatig: **MP-5** (deploy-smoke op de gedeelde host). Zie `e2e/README.md`.
+> - Blijft handmatig: **MP-5** (deploy-smoke op de gedeelde host). Zie `test/e2e/README.md`.
 
 ### MP-1 — Daily water log happy path (EPS W1)
 
@@ -271,9 +271,102 @@ Each procedure lists **preconditions → steps → expected result**. Record the
 | TRD       | 001          | TC-TRD-01                             |
 | KPP       | 001..004     | TC-KPP-01..04                         |
 
-> Open verification gap (EPS R-004): the manual E2E procedures MP-1..MP-3 cover W1–W3
-> but are **not yet automated** (no browser E2E). Automating them (e.g. Playwright in
-> CI) would close R-004.
+> EPS R-004 (browser-E2E) — **gesloten**: de demonstratieprocedures zijn nu
+> geautomatiseerd met Playwright (`test/e2e/`, zie Appendix A §E2E en §4).
+
+---
+
+## Appendix A — Volledige test-inventaris
+
+Alle geautomatiseerde tests, per suite. Samen dekken ze de functionaliteit uit de EPS
+(zie de traceability in §3/§5). Draai ze via `python qualify.py` (alles) of
+`python qualify.py --fast` (zonder de trage E2E).
+
+### Backend — PHPUnit unit (`backend/test/Unit/`)
+
+Controllers:
+
+- `Controllers/ActieTekstenControllerTest` — actie-tekstsjablonen ophalen/opslaan/validatie.
+- `Controllers/AuthControllerTest` — login / logout / ingelogd.
+- `Controllers/ConfiguratieControllerTest` — configuratie ophalen/bijwerken + `/api/seizoen`.
+- `Controllers/CoordinatorenControllerTest` — coördinator metingen/checklist/daggegevens/logboek.
+- `Controllers/DatabaseControllerTest` — export/import/truncate/reset + guards.
+- `Controllers/DienstControllerTest` — waterbeheer-dienst (wie op dienst).
+- `Controllers/GebruikersControllerTest` — gebruikersbeheer (CRUD, rollen).
+- `Controllers/LimietenControllerTest` — limieten ophalen/defaults/opslaan.
+- `Controllers/LogboekControllerTest` — waterbeheer-logboek toevoegen/cap/verwijderen.
+- `Controllers/MetingenControllerTest` — meetwaarden opslaan/laden, acties, bezoekers, gebonden chloor.
+- `Controllers/RollenControllerTest` — rollen- en rechtenbeheer.
+- `Controllers/RondetakenControllerTest` — rondetaken voltooien/heropenen.
+- `Controllers/TakenControllerTest` — samengestelde takenlijst (acties + rondetaken).
+- `Controllers/TrendControllerTest` — trend metingen/verbruik (waterbeheer-only, 403s).
+- `Controllers/VerbruikControllerTest` — verbruik diep/ondiep + verwarmingssysteem.
+- `Controllers/VersieControllerTest` — `/api/versie` (versie + commit).
+
+Services:
+
+- `Services/AuthServiceTest` — weergavenaam-tiebreak.
+- `Services/ConfiguratieServiceTest` — seizoen/validatie/allowlist (#115).
+- `Services/DatabaseServiceTest` — CSV-export/-import-logica (bad_naam↔bad_id).
+- `Services/TakenServiceTest` — actie-generatie per drempelwaarde.
+
+Support + validatie:
+
+- `Support/AuteurTest` — auteur-/attributiebepaling.
+- `Support/HistorieTest` — recht om dagen in het verleden te bewerken (`mag_historie`).
+- `Support/WachtwoordTest` — bcrypt hash/verify + legacy-plaintext-upgrade.
+- `Validation/ValidatorTest` — invoervalidatie (alle schema's).
+
+### Backend — PHPUnit integratie (`backend/test/Integration/`, echte MySQL)
+
+- `ActiesRepositoryTest` — actie-generatie per drempel + regeneratie.
+- `DatabaseVoorbeelddataTest` — voorbeelddata-generatie + seed-defaults.
+- `GebruikersRepositoryTest` — gebruikers-CRUD + hash-bij-opslaan.
+- `LimietenRepositoryTest` — limieten upsert/defaults.
+- `MetingenRepositoryTest` — date-keyed upserts.
+- `OptimistischTest` — optimistische concurrency (alle 409-takken).
+- `RollenRepositoryTest` — rollen/rechten-persistentie.
+
+### Frontend — Jest + jsdom (`test/unit/frontend/`)
+
+- `actieteksten.test` — actie-tekstenmodule.
+- `api.dom.test` — API-module (fetch, sessie-afhandeling).
+- `auth-login-velden.dom.test` — login-velden wissen (#106).
+- `auth-sessie.dom.test` — afhandeling sessie-verloop.
+- `badge-volledigheid-coexistentie.dom.test` — volledigheidsbadges naast actie-markers.
+- `bezoekers-display.dom.test` — bezoekersweergave.
+- `configuratie.dom.test` — configuratiescherm render/opslaan (incl. datum-type #115).
+- `coordinatorBlok.dom.test` — coördinator-meetblok render.
+- `datum-vandaag-na-login.dom.test` — datum standaard op vandaag na login (#122).
+- `gebonden-chloor-zichtbaarheid.dom.test` — zichtbaarheid gebonden-chloorveld.
+- `grotebaden.dom.test` — diep/ondiep meetwaarden-save-flow + validatie.
+- `helpers.test` — pure helperfuncties.
+- `laadmetingen-taken.dom.test` — `laadMetingen` + taken-veldmarkers.
+- `leesmodus-knoppen.dom.test` — read-only modus zonder schrijfrecht.
+- `limieten.test` — limieten GROEPEN/LABELS + normalisatie (seizoen verhuisd #115).
+- `logboek-race.dom.test` — logboek-autosave race.
+- `nav.test` — datumnavigatie + seizoensgrenzen uit configuratie (#115).
+- `peuterbad.dom.test` — peuterbad meetwaarden-save-flow.
+- `subtab-actie.dom.test` — subtab-wissel op het acties-scherm.
+- `taken.test` — takengroepering (drempels per bad).
+- `verbruik.dom.test` — verbruik-delta's (vandaag − vorige).
+- `volledigheid.dom.test` — volledigheidsindicatoren.
+
+### E2E — Playwright (`test/e2e/`, onbemand, geen Claude/MCP)
+
+Automatiseren de demonstratieprocedures uit §4 (standaard mee, tenzij anders vermeld):
+
+- `mp1-dagstaat.spec` — MP-1 (dagstaat + concurrency-conflict).
+- `mp2-coordinator.spec` — MP-2 (coördinator, account via Admin-API geprovisioned).
+- `mp3-actie.spec` — MP-3 (actie opgeroepen + afgevinkt).
+- `mp4-limieten.spec` — MP-4 (limiet wijzigen + standaardwaarden).
+- `mp6-csv.spec` — MP-6 (CSV-export/-import round-trip).
+- `mp7-rbac.spec` — MP-7 (RBAC nav ↔ API-guards).
+- `mp8-db-reset.spec` — MP-8 (DB-reset) — achter `E2E_DESTRUCTIVE=1`.
+- `mp9-sessie-timeout.spec` — MP-9 (sessie-time-out) — achter `E2E_SLOW=1`.
+
+> **MP-5** (deploy-smoke op de gedeelde host) blijft handmatig — het is een
+> host/FTP-controle, geen app-UI-scenario.
 
 ---
 

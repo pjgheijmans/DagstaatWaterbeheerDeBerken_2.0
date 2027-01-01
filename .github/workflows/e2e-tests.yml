@@ -10,7 +10,7 @@ on:
         paths:
             - 'backend/**'
             - 'frontend/**'
-            - 'e2e/**'
+            - 'test/e2e/**'
             - 'init.sql'
             - 'docker-compose.yml'
             - 'playwright.config.ts'
@@ -20,7 +20,7 @@ on:
         paths:
             - 'backend/**'
             - 'frontend/**'
-            - 'e2e/**'
+            - 'test/e2e/**'
             - 'init.sql'
             - 'docker-compose.yml'
             - 'playwright.config.ts'

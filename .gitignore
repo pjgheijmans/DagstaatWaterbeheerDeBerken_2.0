@@ -10,6 +10,10 @@ package-lock.json
 /blob-report/
 /.playwright/
 
+# TAR-rapporten van qualify.py zijn lokale momentopnames. Een milestone-TAR die je wilt
+# bewaren, voeg je expliciet toe met:  git add -f docs/tar/TAR-<milestone>.md
+/docs/tar/
+
 # Deploy-tooling met server-specifiek token — hoort NIET in git (blijft lokaal/op de host)
 deploy/htdocs/unzip.php
 deploy/htdocs/site-upload.zip

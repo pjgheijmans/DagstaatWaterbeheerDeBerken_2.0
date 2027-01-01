@@ -13,7 +13,7 @@ import { defineConfig, devices } from '@playwright/test';
 const baseURL = process.env.E2E_BASE_URL || 'http://localhost:8888';
 
 export default defineConfig({
-    testDir: './e2e',
+    testDir: './test/e2e',
     // Ruime timeouts: de dev-app is traag bij de eerste paginalaad (partials + ~20 JS-
     // bestanden via de OneDrive-bind-mount). In een snellere CI-omgeving mag dit lager.
     timeout: 60_000,

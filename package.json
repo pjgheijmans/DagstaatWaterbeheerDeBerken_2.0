@@ -7,6 +7,8 @@
         "test:unit": "jest test/unit",
         "test:coverage": "jest --coverage",
         "test:e2e": "playwright test",
+        "qualify": "python qualify.py",
+        "qualify:fast": "python qualify.py --fast",
         "lint": "eslint frontend test",
         "lint:fix": "eslint frontend test --fix",
         "format": "prettier --write .",
