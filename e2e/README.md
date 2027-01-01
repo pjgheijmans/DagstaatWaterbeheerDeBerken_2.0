@@ -4,15 +4,20 @@ Geautomatiseerde versies van de handmatige/demonstratie-procedures uit
 `docs/TPS.md` (`MP-…`). Ze draaien **headless en onbemand** via Playwright — geen
 Claude, MCP of browserextensie nodig.
 
-## Dekking (fase 1 — proof of concept)
+## Dekking
 
 - **`mp1-dagstaat.spec.ts`** — MP-1: meetwaarde opslaan + na herladen behouden, en
   het optimistische-concurrency-conflict (twee sessies, stale save → 409 + popup).
+- **`mp4-limieten.spec.ts`** — MP-4: limiet wijzigen (autosave), persistentie na
+  herladen, en "Standaardwaarden" herstellen (zelf-opruimend).
+- **`mp6-csv.spec.ts`** — MP-6: CSV-export en -import van dezelfde tabel (round-trip).
 - **`mp7-rbac.spec.ts`** — MP-7: zichtbare navigatie per rol matcht de API-guards
   (Administrator vs Waterbeheerder; verboden endpoint → 403).
 
-De overige procedures (MP-2/3/4/6/8/9) volgen in fase 2; MP-5 (deploy-smoke op de
-gedeelde host) blijft handmatig.
+Nog te automatiseren: **MP-2** (coördinator — vereist een coördinator-testaccount),
+**MP-3** (actie afhandelen — vereist nog de juiste meetwaarde-trigger), **MP-8**
+(destructieve DB-reset, achter een vlag) en **MP-9** (sessie-time-out, traag). **MP-5**
+(deploy-smoke op de gedeelde host) blijft handmatig.
 
 ## Draaien
 

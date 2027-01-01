@@ -88,9 +88,15 @@ docker compose exec web composer test:integration  # integration (needs MySQL)
 
 # Frontend (repo root, Node)
 npm test
+
+# End-to-end (Playwright, vereist een draaiende app op :8888 — zie e2e/README.md)
+npm run test:e2e
 ```
 
-CI runs all of the above on every push/PR (`php-tests.yml`, `frontend-tests.yml`).
+CI runs the unit/integration/frontend suites on every push/PR (`php-tests.yml`,
+`frontend-tests.yml`). The Playwright E2E-suite (`e2e/`) automatiseert een deel van de
+demonstratieprocedures (§4) en draait lokaal/handmatig; een CI-workflow die de stack
+opstart volgt nog.
 
 ### 2.3 Test data & isolation
 
@@ -148,6 +154,14 @@ CI runs all of the above on every push/PR (`php-tests.yml`, `frontend-tests.yml`
 
 Each procedure lists **preconditions → steps → expected result**. Record the outcome
 (pass/fail + notes) in the TAR.
+
+> **Geautomatiseerd (Playwright, `e2e/`)** — deze procedures draaien nu onbemand via
+> `npm run test:e2e` (geen Claude/MCP nodig): **MP-1** (`mp1-dagstaat.spec.ts`, incl.
+> het concurrency-conflict), **MP-4** (`mp4-limieten.spec.ts`), **MP-6**
+> (`mp6-csv.spec.ts`) en **MP-7** (`mp7-rbac.spec.ts`). Nog handmatig: **MP-2**
+> (coördinator — vereist een coördinator-testaccount), **MP-3** (actie afhandelen —
+> vereist nog de juiste actie-trigger), **MP-5** (deploy-smoke op de host), **MP-8**
+> (destructieve DB-reset) en **MP-9** (sessie-time-out, traag). Zie `e2e/README.md`.
 
 ### MP-1 — Daily water log happy path (EPS W1)
 
