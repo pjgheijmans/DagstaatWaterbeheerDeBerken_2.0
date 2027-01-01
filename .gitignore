@@ -4,6 +4,12 @@ coverage/
 nul
 package-lock.json
 
+# Playwright E2E-artefacten
+/test-results/
+/playwright-report/
+/blob-report/
+/.playwright/
+
 # Deploy-tooling met server-specifiek token — hoort NIET in git (blijft lokaal/op de host)
 deploy/htdocs/unzip.php
 deploy/htdocs/site-upload.zip
