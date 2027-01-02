@@ -3,13 +3,26 @@
 # zijn meteen actief — geen rebuild nodig.
 FROM php:8.0-apache
 
+# De php:8.0-apache-image draait op Debian 11 "bullseye", dat end-of-life is: de
+# pakketten staan niet meer op deb.debian.org (404) maar op archive.debian.org.
+# Zet daarom eerst de apt-bronnen om naar het archief (en versoepel de valid-until-
+# check, want het archief wordt niet meer ververst). PHP 8.0 blijft de host-versie.
+# De bullseye-updates-suite bestaat niet op het archief → die regel verwijderen.
+RUN set -eux; \
+    sed -i \
+      -e 's|deb.debian.org/debian-security|archive.debian.org/debian-security|g' \
+      -e 's|security.debian.org/debian-security|archive.debian.org/debian-security|g' \
+      -e 's|deb.debian.org/debian|archive.debian.org/debian|g' \
+      -e '/bullseye-updates/d' \
+      /etc/apt/sources.list
+
 # DB-extensie + URL-rewriting (de Slim-router draait via .htaccess) en
 # unzip/git zodat Composer pakketten kan uitpakken. opcache voorkomt dat elke
 # request alle bronbestanden opnieuw compileert (zie docker/opcache.ini).
 # Xdebug (opt-in functietracing, zie docker/xdebug.ini) wordt via PECL gebouwd —
 # daarvoor is $PHPIZE_DEPS (compiler/autoconf) nodig. Xdebug 3.3 is de laatste
 # serie die PHP 8.0 ondersteunt.
-RUN apt-get update \
+RUN apt-get -o Acquire::Check-Valid-Until=false update \
  && apt-get install -y --no-install-recommends $PHPIZE_DEPS unzip git \
  && docker-php-ext-install pdo_mysql \
  && pecl install xdebug-3.3.2 \
