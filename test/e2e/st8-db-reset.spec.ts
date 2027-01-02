@@ -17,9 +17,13 @@ test.describe('ST-8 — Volledige database-reset', () => {
         await page.locator('#btn-rol-database').click();
         await page.getByRole('button', { name: 'Maak nieuwe database aan' }).click();
 
-        // Twee bevestigingsmodals, daarna een "u wordt uitgelogd"-melding.
+        // Twee bevestigingsmodals, daarna een "u wordt uitgelogd"-melding. Een
+        // bevestigde modal blijft ~200 ms in de DOM (uit-animatie, zie ui.js) terwijl
+        // de volgende al is toegevoegd; dan bestaan er kort twee .modal-bevestig-
+        // knoppen. Scope daarom op de nieuwste overlay (.last()), anders matcht de
+        // selector er twee (strict-mode-fout).
         for (let i = 0; i < 3; i++) {
-            const knop = page.locator('.modal-bevestig');
+            const knop = page.locator('.modal-overlay').last().locator('.modal-bevestig');
             await expect(knop).toBeVisible({ timeout: 20_000 });
             await knop.click();
         }
