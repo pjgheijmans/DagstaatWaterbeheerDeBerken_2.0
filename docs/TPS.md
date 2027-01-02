@@ -1,30 +1,31 @@
 # Test Plan & Specification (TPS)
 
-**Document ID:** TPS-DDZ-0.1
+**Document ID:** TPS-DDZ-0.2
 **Element:** Digitale Dagstaat Zwembad — full web application
-**Version:** 0.1
+**Version:** 0.2
 **Status:** DRAFT
-**Date:** 2026-06-29
+**Date:** 2027-01-02
 **Author:** P. Heijmans
 **Parent EPS:** EPS-DDZ-0.6
 **Parent EDS:** EDS-DDZ-0.5
 
-> This TPS specifies _how_ the requirements in the EPS are verified. It does **not**
-> duplicate the automated tests — those are the executable specification and the live
-> evidence (run in CI on every push). Instead it maps each requirement to its
-> verification (an automated suite or a manual procedure §4) and spells out the
-> **manual / demonstration** procedures that are not automated. Results of a given run
-> are recorded separately in a TAR (Test Analysis Report), with CI as the ongoing
-> record. Requirement IDs (AUTH-, GEN-, WB-, CO-, ACT-, LIM-, ADM-, TRD-, CFG-, KPP-)
-> are defined in the EPS.
+> This TPS specifies _how_ the requirements in the EPS are verified. Chapter §3 maps each
+> requirement to its test case(s); chapter §4 is the **detailed test specification** —
+> every automated test, per suite, with what exactly it verifies. The tests themselves
+> remain the executable specification and the live evidence (run in CI on every push);
+> §4 mirrors them so the coverage is readable without opening the code. Results of a
+> given run are recorded in a TAR (Test Analysis Report) — generate one with
+> `python qualify.py`. Requirement IDs (AUTH-, GEN-, WB-, CO-, ACT-, LIM-, ADM-, TRD-,
+> CFG-, KPP-) are defined in the EPS.
 
 ---
 
 ## Revision History
 
-| Version | Date       | Author      | Description                                                                                          |
-| ------- | ---------- | ----------- | ---------------------------------------------------------------------------------------------------- |
-| 0.1     | 2026-06-29 | P. Heijmans | Initial test specification (PHP backend); references PHPUnit + Jest suites and the manual procedures |
+| Version | Date       | Author      | Description                                                                                                       |
+| ------- | ---------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| 0.1     | 2026-06-29 | P. Heijmans | Initial test specification (PHP backend); references PHPUnit + Jest suites and the manual procedures              |
+| 0.2     | 2027-01-02 | P. Heijmans | Demonstratieprocedures geautomatiseerd (Playwright); §4 herschreven als volledige test-spec per suite; qualify/TAR |
 
 ---
 
@@ -32,8 +33,8 @@
 
 ### 1.1 Purpose
 
-Define the test approach, the test cases per requirement and the manual procedures,
-so that verification is repeatable and traceable to the EPS.
+Define the test approach and specify, per test, exactly what is verified, so that
+verification is repeatable, complete and traceable to the EPS.
 
 ### 1.2 Scope
 
@@ -51,16 +52,19 @@ auditing (tracked as EPS risks).
 | EDS-DDZ | Element Design Specification          | 0.5     |
 | —       | `backend/test/` — PHPUnit suites      | current |
 | —       | `test/unit/frontend/` — Jest/jsdom    | current |
+| —       | `test/e2e/` — Playwright E2E          | current |
 | —       | `.github/workflows/` — CI definitions | current |
 
 ### 1.4 Conventions
 
 - **Verification methods** (per EPS §8): **T** Test (automated), **D** Demonstration,
-  **I** Inspection, **A** Analysis.
-- **Test-case IDs:** `TC-<area>-<n>`. A TC is either **automated** (cites the test
-  file that realises it) or **manual** (cites a procedure `MP-n` in §4).
-- A requirement is **verified** when its automated TCs pass in CI and any manual TCs
-  are executed and recorded (in the TAR).
+  **I** Inspection, **A** Analysis. Nagenoeg alles is nu **T**: de vroegere
+  demonstratieprocedures (MP-1..MP-9) zijn geautomatiseerd als E2E-tests (§4.4). Alleen
+  MP-5 (deploy-smoke op de gedeelde host) blijft een handmatige check (§5 van de EPS-risico's).
+- **Test-case IDs:** `TC-<area>-<n>` (§3) verwijzen naar de requirement-dekking; de
+  concrete tests staan per suite in §4.
+- A requirement is **verified** when its automated tests pass (in CI / via `qualify.py`)
+  and any remaining manual check is executed and recorded (in the TAR).
 
 ---
 
@@ -68,35 +72,39 @@ auditing (tracked as EPS risks).
 
 ### 2.1 Test levels
 
-| Level                  | Tool                | Where                       | DB            |
-| ---------------------- | ------------------- | --------------------------- | ------------- |
-| Backend unit           | PHPUnit 9.6         | `backend/test/Unit/`        | none (mocked) |
-| Backend integration    | PHPUnit 9.6 + MySQL | `backend/test/Integration/` | real MySQL 8  |
-| Frontend unit/DOM      | Jest + jsdom (Node) | `test/unit/frontend/`       | none          |
-| Manual / demonstration | Browser + host      | §4 procedures               | dev/staging   |
+| Level               | Tool                | Where                       | DB            |
+| ------------------- | ------------------- | --------------------------- | ------------- |
+| Backend unit        | PHPUnit 9.6         | `backend/test/Unit/`        | none (mocked) |
+| Backend integration | PHPUnit 9.6 + MySQL | `backend/test/Integration/` | real MySQL 8  |
+| Frontend unit/DOM   | Jest + jsdom (Node) | `test/unit/frontend/`       | none          |
+| End-to-end (browser)| Playwright (Node)   | `test/e2e/`                 | dev/CI (real) |
 
 Each automated layer mocks the layer below (controller↔IService, service↔IRepository);
 repositories are exercised against a real MySQL in the integration suite. Frontend DOM
-flows run under jsdom via a browser-ignored `module.exports` guard.
+flows run under jsdom via a browser-ignored `module.exports` guard. The E2E suite drives
+the real application (Apache + PHP + MySQL) through a headless browser.
 
 ### 2.2 How to run
 
+Snel (na elke wijziging) en volledig (op aanvraag, schrijft een TAR) via één script:
+
 ```
-# Backend (in the running container, or locally from backend/)
-docker compose exec web composer test              # unit
-docker compose exec web composer test:integration  # integration (needs MySQL)
-
-# Frontend (repo root, Node)
-npm test
-
-# End-to-end (Playwright, vereist een draaiende app op :8888 — zie test/e2e/README.md)
-npm run test:e2e
+python qualify.py --fast   # backend-unit + integratie + frontend + ESLint (geen E2E, geen TAR)
+python qualify.py          # bovenstaande + Playwright-E2E + schrijft docs/tar/TAR-<datum>.md
 ```
 
-CI runs the unit/integration/frontend suites on every push/PR (`php-tests.yml`,
-`frontend-tests.yml`). The Playwright E2E-suite (`test/e2e/`) automatiseert een deel van de
-demonstratieprocedures (§4) en draait lokaal/handmatig; een CI-workflow die de stack
-opstart volgt nog.
+Of per suite:
+
+```
+docker compose exec web composer test              # backend unit
+docker compose exec web composer test:integration  # backend integration (needs MySQL)
+npm test                                            # frontend (Jest + jsdom)
+npm run test:e2e                                     # E2E (Playwright; app moet draaien op :8888)
+```
+
+CI draait alle suites op elke push/PR: `php-tests.yml` (PHPUnit), `frontend-tests.yml`
+(Jest + ESLint) en `e2e-tests.yml` (start de Docker-stack en draait Playwright, incl.
+de achter-een-vlag MP-8/MP-9).
 
 ### 2.3 Test data & isolation
 
@@ -104,155 +112,295 @@ opstart volgt nog.
 - Integration tests open their own transactions (no outer rollback) and clean up via
   the agreed markers: a far-future date (2099) and `itest_` / `ITest` prefixes
   (`IntegrationTestCase`).
-- Manual procedures run on a disposable dev/staging DB (or `docker compose down -v`
-  to reset).
+- E2E tests kiezen vaste dagen binnen het seizoen en schrijven echte data naar de
+  dev/CI-database (nooit tegen productie). Het coördinator-testaccount wordt via de
+  Admin-API aangemaakt.
 
 ---
 
-## 3. Test cases (per requirement)
+## 3. Requirement coverage (EPS → test cases)
 
-> **T** = automated test (file cited); **D/I** = manual procedure (`MP-n`, §4).
-> Pass criterion for automated TCs: green in CI.
+> **T** = automated test (suite cited); the concrete tests per suite are specified in §4.
 
 | TC-ID      | Req(s)                | Method | Verification                                                                                                                                    |
-| ---------- | --------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| TC-AUTH-01 | AUTH-001/002/004      | T      | `Unit/Controllers/AuthControllerTest`, `Unit/Services/AuthServiceTest`; login/logout/ingelogd + session                                         |
-| TC-AUTH-02 | AUTH-003 (RBAC)       | T + D  | `RechtenMiddleware` via the controller tests (401/403); access matrix demo `MP-7`                                                               |
-| TC-AUTH-03 | AUTH-005              | T      | `Unit/Support/WachtwoordTest` (bcrypt, verify, legacy upgrade); `Integration/GebruikersRepositoryTest` (hash on write)                          |
-| TC-AUTH-04 | AUTH-006/007, CFG-001 | T + D  | `Unit/Controllers/ConfiguratieControllerTest` (validate 1–1440); `auth-sessie.dom.test`, `configuratie.dom.test`; idle demo `MP-9`              |
-| TC-RBAC-05 | AUTH-003 (read-only)  | T      | `test/unit/frontend/leesmodus-knoppen.dom.test` — write-action buttons disabled without `schrijven`; `actualiseerLeesmodus` flips section fields to `readonly`/`disabled` (computed fields untouched) with the `.alleen-lezen` styling |
-| TC-GEN-01  | GEN-001/002/005       | T + D  | `Integration/MetingenRepositoryTest` (date-keyed upserts); season/date scoping demo in `MP-1`                                                   |
-| TC-GEN-02  | GEN-003/004           | T      | frontend save-flow + validation: `grotebaden.dom.test`, `peuterbad.dom.test`, `verbruik.dom.test`, `Unit/Validation/ValidatorTest`              |
-| TC-GEN-03  | GEN-006 (author)      | T      | `Unit/Support/AuteurTest`; attribution asserted in repo/integration tests                                                                       |
-| TC-GEN-04  | GEN-007 (concurrency) | T + D  | `Integration/OptimistischTest` (all conflict branches); frontend 409 round-trip; load→save→stale-save demo `MP-1`                               |
-| TC-GEN-05  | GEN-008/009           | T      | completeness dots + version label: `volledigheid.dom.test`, `badge-volledigheid-coexistentie.dom.test`, `Unit/Controllers/VersieControllerTest` |
-| TC-HIST-06 | GEN-006 (historie)    | T      | `Unit/Support/HistorieTest` — past-date edit right                                                                                              |
-| TC-WB-01   | WB-001..004, WB-006   | T + D  | `Unit/Controllers/{Metingen,Verbruik}ControllerTest`, `Integration/MetingenRepositoryTest`; save & reload demo `MP-1`                           |
-| TC-WB-02   | WB-005 (deltas)       | T      | `test/unit/frontend/verbruik.dom.test` (today − previous)                                                                                       |
-| TC-WB-03   | WB-007 (visitors)     | T + D  | `Unit/Controllers/MetingenControllerTest` (bezoekers); cumulative-since-backwash demo `MP-2`                                                    |
-| TC-WB-04   | WB-008 (logboek)      | T      | `Unit/Controllers/LogboekControllerTest`; add/cap/delete (`leesmodus-knoppen.dom.test` for the add button)                                      |
-| TC-WB-05   | WB-009 (duty)         | T + D  | `Unit/Controllers/DienstControllerTest`; chip pre-fill demo `MP-1`                                                                              |
-| TC-CO-01   | CO-001..004           | T + D  | `Unit/Controllers/CoordinatorenControllerTest`, `coordinatorBlok.dom.test`; rounds/checklist/daggegevens demo `MP-2`                            |
-| TC-ACT-01  | ACT-001/005           | T      | `Unit/Services/TakenServiceTest`, `Integration/ActiesRepositoryTest` — every action type, per-bath thresholds, regeneration                     |
-| TC-ACT-02  | ACT-002 (grouping)    | T      | `test/unit/frontend/taken.test` — backwash reasons folded per bath                                                                              |
-| TC-ACT-03  | ACT-003/004           | T + D  | `Unit/Controllers/{Taken,Rondetaken}ControllerTest`; resolve/reopen + field/badge markers demo `MP-3`                                           |
-| TC-ACT-04  | ACT-006 (texts)       | T + D  | `Unit/Controllers/ActieTekstenControllerTest`, `actieteksten.test`; placeholder preview demo                                                    |
-| TC-LIM-01  | LIM-001/002/003       | T + D  | `Unit/Controllers/LimietenControllerTest`, `Integration/LimietenRepositoryTest`, `limieten.test`; edit/restore demo `MP-4`                      |
-| TC-ADM-01  | ADM-001               | T + D  | `Unit/Controllers/GebruikersControllerTest`, `Integration/GebruikersRepositoryTest`; CRUD demo                                                  |
-| TC-ADM-02  | ADM-002/003 (CSV)     | D      | semicolon CSV export/import — `MP-6`                                                                                                            |
-| TC-ADM-03  | ADM-004 (reset)       | D + I  | double-confirm + forced logout — `MP-8`; `Unit/Controllers/DatabaseControllerTest` for the guards                                               |
-| TC-ROL-01  | AUTH-003 (rollen)     | T      | `Unit/Controllers/RollenControllerTest`, `Integration/RollenRepositoryTest` — role/rights management                                            |
-| TC-TRD-01  | TRD-001               | T + D  | `Unit/Controllers/TrendControllerTest` (waterbeheerder-only 403s); chart demo over a range                                                      |
-| TC-KPP-01  | KPP-001               | D / A  | autosave round-trip < 1.5 s — `MP-1` (observe status)                                                                                           |
-| TC-KPP-02  | KPP-002               | T      | covered by TC-ACT-01 (action raised/cleared on threshold save)                                                                                  |
-| TC-KPP-03  | KPP-003               | T      | covered by TC-WB-02 (delta correctness)                                                                                                         |
-| TC-KPP-04  | KPP-004 (durability)  | T + D  | integration save+reload; `MP-1`/`MP-2` reload-after-relogin                                                                                     |
+| ---------- | --------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| TC-AUTH-01 | AUTH-001/002/004      | T      | §4.1.1 AuthController, §4.1.2 AuthService; login/logout/ingelogd + session                                                                      |
+| TC-AUTH-02 | AUTH-003 (RBAC)       | T      | §4.1.1 (401/403 op de controllers), §4.4 MP-7 (access-matrix E2E)                                                                               |
+| TC-AUTH-03 | AUTH-005              | T      | §4.1.3 WachtwoordTest (bcrypt/verify/legacy), §4.2 GebruikersRepositoryTest (hash on write)                                                     |
+| TC-AUTH-04 | AUTH-006/007, CFG-001 | T      | §4.1.1 ConfiguratieController + §4.1.2 ConfiguratieService (validatie), §4.3 auth-sessie/configuratie, §4.4 MP-9 (idle-timeout)                  |
+| TC-RBAC-05 | AUTH-003 (read-only)  | T      | §4.3 leesmodus-knoppen (write-knoppen uit zonder schrijfrecht)                                                                                  |
+| TC-GEN-01  | GEN-001/002/005       | T      | §4.2 MetingenRepositoryTest (date-keyed upserts), §4.4 MP-1                                                                                      |
+| TC-GEN-02  | GEN-003/004           | T      | §4.3 grotebaden/peuterbad/verbruik + §4.1.4 ValidatorTest                                                                                        |
+| TC-GEN-03  | GEN-006 (author)      | T      | §4.1.3 AuteurTest; attributie in repo-/integratietests                                                                                           |
+| TC-GEN-04  | GEN-007 (concurrency) | T      | §4.2 OptimistischTest (alle 409-takken), §4.3 grotebaden (409 round-trip), §4.4 MP-1 (concurrency)                                               |
+| TC-GEN-05  | GEN-008/009           | T      | §4.3 volledigheid/badge-coexistentie, §4.1.1 VersieController                                                                                    |
+| TC-HIST-06 | GEN-006 (historie)    | T      | §4.1.3 HistorieTest; §4.1.1 (historie-403 op Metingen/Logboek/Rondetaken)                                                                        |
+| TC-WB-01   | WB-001..004, WB-006   | T      | §4.1.1 Metingen/Verbruik-controllers, §4.2 MetingenRepositoryTest, §4.4 MP-1                                                                      |
+| TC-WB-02   | WB-005 (deltas)       | T      | §4.3 verbruik/helpers (vandaag − vorige)                                                                                                         |
+| TC-WB-03   | WB-007 (visitors)     | T      | §4.1.1 MetingenController (bezoekers), §4.3 bezoekers-display, §4.4 MP-2                                                                          |
+| TC-WB-04   | WB-008 (logboek)      | T      | §4.1.1 LogboekController; §4.3 leesmodus (add-knop)                                                                                               |
+| TC-WB-05   | WB-009 (duty)         | T      | §4.1.1 DienstController                                                                                                                           |
+| TC-CO-01   | CO-001..004           | T      | §4.1.1 CoordinatorenController, §4.3 coordinatorBlok, §4.4 MP-2                                                                                   |
+| TC-ACT-01  | ACT-001/005           | T      | §4.1.2 TakenService, §4.2 ActiesRepositoryTest (elk actietype + regeneratie)                                                                     |
+| TC-ACT-02  | ACT-002 (grouping)    | T      | §4.3 taken/subtab-actie (gevouwen per bad)                                                                                                       |
+| TC-ACT-03  | ACT-003/004           | T      | §4.1.1 Taken/RondetakenController, §4.4 MP-3 (resolve/reopen)                                                                                     |
+| TC-ACT-04  | ACT-006 (texts)       | T      | §4.1.1 ActieTekstenController, §4.3 actieteksten (plaatshouders)                                                                                 |
+| TC-LIM-01  | LIM-001/002/003       | T      | §4.1.1 LimietenController, §4.2 LimietenRepositoryTest, §4.3 limieten, §4.4 MP-4                                                                  |
+| TC-ADM-01  | ADM-001               | T      | §4.1.1 GebruikersController, §4.2 GebruikersRepositoryTest                                                                                        |
+| TC-ADM-02  | ADM-002/003 (CSV)     | T      | §4.1.1 DatabaseController (export/import), §4.1.2 DatabaseService, §4.4 MP-6                                                                      |
+| TC-ADM-03  | ADM-004 (reset)       | T      | §4.1.1 DatabaseController (guards), §4.4 MP-8 (dubbele bevestiging + uitloggen)                                                                   |
+| TC-ROL-01  | AUTH-003 (rollen)     | T      | §4.1.1 RollenController, §4.2 RollenRepositoryTest                                                                                                |
+| TC-TRD-01  | TRD-001               | T      | §4.1.1 TrendController (waterbeheer-only 403s)                                                                                                    |
+| TC-KPP-01  | KPP-001 (autosave)    | T      | §4.3 configuratie/grotebaden (debounce-autosave), §4.4 MP-1                                                                                       |
+| TC-KPP-02  | KPP-002               | T      | gedekt door TC-ACT-01 (actie bij drempel-save)                                                                                                   |
+| TC-KPP-03  | KPP-003               | T      | gedekt door TC-WB-02 (delta-correctheid)                                                                                                         |
+| TC-KPP-04  | KPP-004 (durability)  | T      | §4.2 integratie save+reload; §4.4 MP-1/MP-2 (persistentie na herladen)                                                                           |
 
 ---
 
-## 4. Manual / demonstration procedures
+## 4. Detailed test specification
 
-Each procedure lists **preconditions → steps → expected result**. Record the outcome
-(pass/fail + notes) in the TAR.
+Dit hoofdstuk beschrijft per suite en per onderdeel wat élke geautomatiseerde test
+controleert. Zo is de dekking leesbaar zonder de testcode te openen. De vier suites
+volgen de testniveaus uit §2.1.
 
-> **Geautomatiseerd (Playwright, `test/e2e/`)** — deze procedures draaien onbemand via
-> `npm run test:e2e` (geen Claude/MCP nodig) en in CI (`e2e-tests.yml`, start de
-> Docker-stack):
->
-> - Standaard mee: **MP-1** (`mp1-dagstaat.spec.ts`, incl. concurrency-conflict),
->   **MP-2** (`mp2-coordinator.spec.ts`, coördinator via de Admin-API geprovisioned),
->   **MP-3** (`mp3-actie.spec.ts`), **MP-4** (`mp4-limieten.spec.ts`), **MP-6**
->   (`mp6-csv.spec.ts`), **MP-7** (`mp7-rbac.spec.ts`).
-> - Achter een vlag (draait in CI met wegwerp-DB): **MP-8** (`mp8-db-reset.spec.ts`,
->   `E2E_DESTRUCTIVE=1`) en **MP-9** (`mp9-sessie-timeout.spec.ts`, `E2E_SLOW=1`).
-> - Blijft handmatig: **MP-5** (deploy-smoke op de gedeelde host). Zie `test/e2e/README.md`.
+### 4.1 Backend unit (PHPUnit, `backend/test/Unit/`, zonder DB)
 
-### MP-1 — Daily water log happy path (EPS W1)
+Deze tests isoleren de backend-lagen: controllers worden via de Slim-app aangeroepen met
+een gemockte service (status-codes, RBAC-guards, validatie en JSON-vorm), services en
+support-helpers worden rechtstreeks aangeroepen. Geen database nodig.
 
-- **Pre:** logged in as Waterbeheerder; today's date selected.
-- **Steps:** Waterbeheer → Diep/Ondiep → enter pH/chloor/temp/flow/filterdruk →
-  observe inline validation and the autosave status reaching "opgeslagen" → open
-  Verbruik and enter meters → open Peuterbad and repeat.
-- **Expected:** values persist (reload the date → identical); per-meter daily
-  consumption shows today − previous; out-of-limit values raise an action marker;
-  autosave confirms within ~1.5 s (KPP-001). _(WB-001..006, GEN-001/003/004, ACT-001/004)_
-- **Concurrency check (GEN-007):** open the same date in a second browser, save in
-  one, then save the stale one → the stale save is rejected with a conflict message
-  and reloads.
+#### 4.1.1 Controllers
 
-### MP-2 — Coordinator round (EPS W2)
+Per endpoint worden de HTTP-status, de rechtencontrole (401 niet ingelogd / 403 zonder
+recht), de invoervalidatie (400) en de JSON-uitvoer gecontroleerd met een gemockte service.
 
-- **Pre:** logged in as Coördinator; today's date.
-- **Steps:** Coördinatoren → Metingen → "+ Nieuw blok toevoegen" → enter per-bath
-  values (combined chlorine shown read-only) → check "Gebruikt" for Peuterbad →
-  enter Daggegevens (air temp, visitors, visitors-since-backwash) → tick the checklist.
-- **Expected:** block saves; combined-chlorine and "toddler pool used" rules evaluate
-  (actions raised where applicable); deleting a block regenerates actions (ACT-005);
-  data reloads identically. _(CO-001..004, ACT-001/005, WB-007)_
+- **AuthController** (`AuthControllerTest`)
+  - Login met juiste gegevens geeft 200 en zet de sessie.
+  - Login met verkeerde gegevens geeft 401.
+  - Login met ontbrekende velden geeft 400 (validatie).
+  - `/api/ingelogd` geeft `false` vóór en `true` ná login.
+  - Logout beëindigt de sessie.
+- **ConfiguratieController** (`ConfiguratieControllerTest`)
+  - Ophalen van alle configuratie (beheer, lezen).
+  - `/api/seizoen` geeft de seizoensgrenzen (voor elke ingelogde gebruiker).
+  - Bijwerken van een instelling (beheer, schrijven).
+  - Onbekende configuratiesleutel geeft een 404 door.
+- **MetingenController** (`MetingenControllerTest`)
+  - Ophalen van meetwaarden vereist waterbeheer-leesrecht.
+  - Ophalen van meetwaarden voor een datum.
+  - Opslaan van een meting geeft de versie-meta terug.
+  - Opslaan voor een datum in het verleden geeft 403 zonder historie-recht.
+  - Opslaan met ongeldige invoer geeft 400.
+  - Een actie afhandelen (resolve).
+- **CoordinatorenController** (`CoordinatorenControllerTest`)
+  - Een blok verwijderen vereist datum én tijdstip.
+  - Logboek opslaan geeft id en auteur terug.
+  - Een meting opslaan vereist coördinator-schrijfrecht.
+- **VerbruikController** (`VerbruikControllerTest`)
+  - Verbruik ophalen.
+  - Verbruik opslaan geeft de versie-meta terug.
+- **DienstController** (`DienstControllerTest`)
+  - Dienst ophalen mag elke ingelogde gebruiker.
+  - Lijst van waterbeheerders ophalen.
+  - Dienst opslaan vereist waterbeheer-schrijfrecht.
+- **LogboekController** (`LogboekControllerTest`)
+  - Opslaan geeft id en auteur terug.
+  - Opslaan voor een verleden datum geeft 403 (historie).
+- **TakenController** (`TakenControllerTest`)
+  - De samengestelde takenlijst (acties + rondetaken) ophalen.
+- **RondetakenController** (`RondetakenControllerTest`)
+  - Een rondetaak voltooien.
+  - Voltooien voor een verleden datum geeft 403 (historie).
+- **LimietenController** (`LimietenControllerTest`)
+  - Ophalen vereist login.
+  - De actieve limieten zijn leesbaar voor elke ingelogde gebruiker.
+  - Opslaan vereist beheer-schrijfrecht.
+  - Opslaan met beheerrecht bewaart de waarde.
+  - Ongeldige invoer geeft 400.
+- **ActieTekstenController** (`ActieTekstenControllerTest`)
+  - Alle sjablonen ophalen.
+  - Sjablonen opslaan.
+  - Ongeldige invoer geeft 400.
+- **GebruikersController** (`GebruikersControllerTest`)
+  - Ophalen vereist beheer-leesrecht.
+  - Alle gebruikers ophalen.
+  - Een gebruiker aanmaken.
+  - Aanmaken met ongeldige invoer geeft 400.
+  - Een gebruiker verwijderen.
+- **RollenController** (`RollenControllerTest`)
+  - Alle rollen ophalen.
+  - Een rol aanmaken / bijwerken.
+  - Aanmaken vereist beheer-schrijfrecht.
+- **TrendController** (`TrendControllerTest`)
+  - Trend-metingen ophalen.
+  - Trend vereist waterbeheer-leesrecht (anders 403).
+- **DatabaseController** (`DatabaseControllerTest`)
+  - Truncate met een ongeldige tabelnaam geeft 400; met een geldige tabel slaagt.
+  - Export van een lege tabel geeft 404; export van een gevulde tabel geeft CSV.
+  - Voorbeelddata bepaalt het bereik server-side en vereist schrijfrecht.
+- **VersieController** (`VersieControllerTest`)
+  - `/api/versie` is publiek (zonder login).
 
-### MP-3 — Resolve an action (EPS W3)
+#### 4.1.2 Services (bedrijfslogica)
 
-- **Pre:** an open action exists (raise one via MP-1).
-- **Steps:** Waterbeheer → Taken → review "Verplicht" grouped per bath with reasons →
-  perform the work → tick to resolve → untick to reopen.
-- **Expected:** resolving records name + time and clears the field/badge markers; a
-  filter-backwash tick clears all folded `filter_spoelen_*` actions; a resolved
-  required item stays in "Verplicht" (struck-through, reason kept). _(ACT-002/003/004)_
+- **AuthService** (`AuthServiceTest`)
+  - Null bij verkeerde inloggegevens.
+  - Weergavenaam: unieke voornaam blijft de voornaam.
+  - Weergavenaam: dubbele voornaam krijgt een initiaal.
+  - Weergavenaam: botsende initiaal krijgt de volledige achternaam.
+- **ConfiguratieService** (`ConfiguratieServiceTest`) — #115
+  - Seizoen valt terug op de defaults als er niets is opgeslagen.
+  - Seizoen leest opgeslagen waarden.
+  - Een geldige seizoensdatum wordt geaccepteerd.
+  - Een verkeerd datumformaat wordt geweigerd (400).
+  - Een ongeldige kalenderdatum (bv. 30-02) wordt geweigerd (400).
+  - Een onbekende sleutel geeft 404.
+- **DatabaseService** (`DatabaseServiceTest`)
+  - Het legen van `gebruikers` herstelt de standaardgebruikers.
+  - Het legen van een andere tabel herstelt géén gebruikers.
+  - "Alles wissen" herstelt de standaardgebruikers.
+- **TakenService** (`TakenServiceTest`) — actie-/takencategorisatie
+  - Een normale rondetaak zonder alarm is categorie "overig".
+  - Een kritieke rondetaak is "belangrijk".
+  - Een filter-rondetaak neemt het filter-spoelen-alarm over.
+  - Een overige actie wordt een los alarm-item.
+  - Een verwarmingsservice is een algemeen alarm.
 
-### MP-4 — Adjust limits (EPS W4)
+#### 4.1.3 Support-helpers
 
-- **Pre:** logged in as Administrator.
-- **Steps:** Limieten → edit a min/max, an action threshold and a season date →
-  observe autosave → "Standaardwaarden" → confirm.
-- **Expected:** edits persist and immediately affect validation/action thresholds;
-  restore repopulates the defaults. _(LIM-001/002)_
+- **AuteurTest** — auteurbepaling: volledige naam, alleen voornaam, terugval op inlognaam,
+  terugval op gebruikersnaam.
+- **HistorieTest** — recht om te bewerken: vandaag/toekomst mag altijd; het verleden
+  vereist het historie-recht; `magHistorie`-check; vandaag (Amsterdam) in ISO-formaat.
+- **WachtwoordTest** — bcrypt: een hash is verifieerbaar; een hash wordt herkend; legacy
+  plaintext wordt geaccepteerd (en opgewaardeerd); verifiëren met lege opslag is `false`.
 
-### MP-5 — Deployment smoke test (shared host)
+#### 4.1.4 Validatie (`ValidatorTest`)
 
-- **Pre:** `backend/` (incl. `vendor/`), `frontend/` and `init.sql` uploaded; docroot
-  → `backend/public/`; DB env set; `php bin/init-db.php` run once.
-- **Steps:** open the site → log in with a seed account → load a date → save a value →
-  reload.
-- **Expected:** page assembles (HTML + `/js` + `/css`), login works, save persists.
-  Confirms the host runs PHP 8.0 with `pdo_mysql` and `.htaccess` routing.
+Controleert alle invoerschema's: login (geldig / verplichte velden); meting (laat extra
+velden staan, datumformaat, bad-naam verplicht, datum niet in de toekomst, vandaag
+toegestaan); logboek (geldig, tijdstip verplicht, tekst max. 500 tekens); limiet (geldig
++ getalnormalisatie, parameter en getal verplicht); rol-update (geldig, ongeldig niveau
+geweigerd); gebruiker (create eist wachtwoord, update mag leeg wachtwoord, rol-ids moeten
+getallen zijn); configuratie (waarde verplicht).
 
-### MP-6 — CSV export / import (ADM-002/003)
+### 4.2 Backend integration (PHPUnit + echte MySQL, `backend/test/Integration/`)
 
-- **Steps:** Database Beheer → export a table → open in EU-Excel (`;`-delimited) →
-  import the file back into the matching table.
-- **Expected:** export opens with correct columns; import round-trips without data
-  loss (metingen tables map `bad_naam` → `bad_id`).
+Deze tests draaien tegen een echte MySQL 8 en verifiëren de repositories en de
+database-gedreven logica (upserts, seed-defaults, optimistische concurrency). Ze ruimen
+zichzelf op via de afgesproken markers (datum 2099 / `itest_`-prefixes).
 
-### MP-7 — Role-based access matrix (AUTH-003)
+- **ActiesRepositoryTest** — actie-generatie: een actie wordt aangemaakt en weer
+  verwijderd bij een gewijzigde meting; resolve/unresolve; een verwarmingsservice-actie
+  wordt gegenereerd; niet-gecontroleerde verwarmingsonderdelen worden genegeerd.
+- **MetingenRepositoryTest** — `getBadId` (en 400 bij een onbekend bad); opslaan+ophalen
+  voor een groot bad; opslaan voor het peuterbad. Date-keyed upserts.
+- **LimietenRepositoryTest** — opslaan en ophalen als float-map; opslaan is een upsert;
+  `getDefaults` + `seedDefaults`.
+- **GebruikersRepositoryTest** — aanmaken + `findByLogin` geeft de effectieve rechten;
+  verkeerd wachtwoord; `getAll` bevat rol-ids en het recht; update en verwijderen.
+- **RollenRepositoryTest** — aanmaken geeft de complete rechtenmatrix; update zet naam,
+  historie-recht en rechten; verwijderen.
+- **OptimistischTest** — optimistische concurrency: insert/update en een stale conflict;
+  een verwachte versie op een ontbrekend record is óók een conflict (alle 409-takken).
+- **DatabaseVoorbeelddataTest** — voorbeelddata wordt voor elke dag in het bereik
+  gegenereerd en is herhaalbaar zonder duplicaten.
 
-- **Steps:** log in as each role (Waterbeheerder / Coördinator / Administrator) and
-  confirm the visible nav and allowed/denied actions:
+### 4.3 Frontend unit & DOM (Jest + jsdom, `test/unit/frontend/`)
 
-| Area                             | Waterbeheerder | Coördinator | Administrator |
-| -------------------------------- | -------------- | ----------- | ------------- |
-| Waterbeheer                      | ✓              | —           | ✓             |
-| Coördinatoren                    | ✓ (read of CO) | ✓           | ✓             |
-| Trendanalyse                     | ✓              | —           | — (403)       |
-| Limieten (read)                  | ✓              | ✓           | ✓             |
-| Limieten (edit)                  | — (403)        | — (403)     | ✓             |
-| Gebruikers/Database/Configuratie | —              | —           | ✓             |
+Deze tests laden de vanilla-JS-modules (`frontend/js/*.js`) in jsdom en controleren pure
+helpers én het DOM-gedrag (render, autosave, markeringen) zonder echte backend — API-calls
+worden gemockt. Gegroepeerd per thema.
 
-- **Expected:** hidden nav matches the API guards; a forbidden API call returns 403.
+- **Auth & sessie**
+  - `auth-login-velden.dom.test` — uitloggen wist inlognaam én wachtwoord; een foute login
+    behoudt de inlognaam en wist alleen het wachtwoord; bij sessie-verloop worden de velden
+    geleegd maar blijft de uitleg staan (#106).
+  - `auth-sessie.dom.test` — een 401 op een gewone call brengt terug naar login met
+    blijvende uitleg; een 401 op de login-call zelf niet; een 200 verandert niets;
+    `sessieVerlopen` is idempotent; de ApiClient crasht niet zonder app-referentie.
+  - `datum-vandaag-na-login.dom.test` — `zetDatumVandaag` overschrijft een oude datum met
+    vandaag en begrenst max; crasht niet zonder datumveld; inloggen zet de datum op vandaag (#122).
+- **Dagstaat: opslaan & volledigheid (grote baden + peuterbad)**
+  - `grotebaden.dom.test` — autosave waarschuwt niet meer over onvolledige velden; ververst
+    na opslaan de veld-indicatoren én tab-badges; Verbruik/Verwarming opslaan waarschuwt niet;
+    optimistische concurrency (versie meesturen, 409 → `behandelConflict`).
+  - `peuterbad.dom.test` — lege velden worden als `null` opgeslagen (#1); autosave markeert
+    passief i.p.v. te waarschuwen (#2); peuterbad-verbruik (vandaag − vorige dag).
+  - `volledigheid.dom.test` — volledigheids-bolletjes op subtabs en pagina-tabs in alle
+    combinaties (leeg/volledig, per subtab, verwarming gecontroleerd, kathodische velden,
+    0 telt als ingevuld, idempotent, andere pagina-tab uit gecachte data).
+  - `badge-volledigheid-coexistentie.dom.test` — actie-badge en volledigheids-markering
+    blijven naast elkaar bestaan, ongeacht de volgorde van updaten.
+  - `gebonden-chloor-zichtbaarheid.dom.test` — het gebonden-chloorblok verschijnt alleen bij
+    een relevante actie (Diep/Ondiep of Peuterbad) en gaat veilig om met niet-array input.
+- **Verbruik**
+  - `helpers.test` — `berekenVerbruik` (verschil van twee standen, negatief, ontbrekende
+    vorige = 0, afronding); `verbruikOnvolledig`; `peuterbadOnvolledig` /
+    `meetwaardenOnvolledig` (welke velden tellen mee; 0 telt als ingevuld — #2-fix).
+  - `verbruik.dom.test` — verbruik-cellen vullen met het verschil t.o.v. de vorige dag;
+    verwarmings-status als drietoestand OK/Niet OK/niets; `verwarmingOnvolledig` /
+    `verwarmingHeeftProbleem`.
+  - `bezoekers-display.dom.test` — ontbrekende bezoekerswaarde toont een em-dash; 0 en echte
+    waarden blijven staan.
+- **Taken & acties**
+  - `taken.test` — categorie-tint (rood/amber/geen) per categorie.
+  - `subtab-actie.dom.test` — een subtabknop krijgt ⚠ bij een open actie op een veld in die
+    subtab; opgeloste acties tellen niet; de markering verdwijnt bij herladen en blijft naast
+    de veld-indicator bestaan.
+  - `laadmetingen-taken.dom.test` — bij datumnavigatie wordt de Taken-inhoud herladen (niet
+    alleen de badge) op de juiste combinatie van pagina/subtab.
+  - `actieteksten.test` — plaatshouders invullen (bekende/onbekende/zonder); voorbeeld
+    renderen; groepsindeling peuterbad vs. Diep/Ondiep/algemeen.
+- **Coördinator**
+  - `coordinatorBlok.dom.test` — per bad de juiste payload bouwen en posten; `bad_gebruikt`
+    en `bodem_zichtbaar` volgen de vinkjes; `false` als het blok niet bestaat.
+- **Limieten, configuratie, navigatie, leesmodus, diversen**
+  - `limieten.test` — normalisatie van hernoemde parameters; consistentie GROEPEN/LABELS;
+    actie-drempels in DREMPEL_GROEPEN; geen seizoensparameters meer (#115).
+  - `configuratie.dom.test` — autosave zonder knop: render, opslaan na 1,2 s, debounce,
+    foutmelding bij weigering.
+  - `nav.test` — seizoensgrenzen uit `state.seizoen`; datum begrenzen binnen het seizoen;
+    ongemoeid laten zonder grenzen (#115).
+  - `leesmodus-knoppen.dom.test` — geen meetblok/tekstblok toevoegen zonder schrijfrecht;
+    `actualiseerLeesmodus` zet velden read-only zonder recht en draait dat terug mét recht.
+  - `logboek-race.dom.test` — de logboekpagina tekent geen meetwaardentabel; een verouderde
+    `laadMetingen`-respons rendert niet.
+  - `api.dom.test` — `parseNumberValue`: null bij onbekend/leeg veld, geheel getal, komma→punt,
+    0 als 0, null bij niet-numeriek, negatieve waarden (kern van de peuterbad-opslagfix).
 
-### MP-8 — Full database reset (ADM-004)
+### 4.4 End-to-end (Playwright, `test/e2e/`) — geautomatiseerde scenario's
 
-- **Steps:** Database Beheer → danger zone → delete-all / recreate-with-defaults →
-  pass the double confirmation.
-- **Expected:** action requires two confirmations; on full reset the user is logged
-  out; the DB returns to the seeded defaults.
+Dit waren de handmatige demonstratieprocedures (MP-1..MP-9); ze draaien nu **onbemand**
+via Playwright tegen de echte applicatie (headless browser), zonder Claude/MCP. Elk
+scenario beschrijft de rol, de handelingen en wat geverifieerd wordt. MP-8 en MP-9 staan
+standaard uit (te traag/destructief) en draaien met `E2E_DESTRUCTIVE=1` resp. `E2E_SLOW=1`
+(o.a. in CI, met een wegwerp-DB).
 
-### MP-9 — Session idle time-out (AUTH-006/007)
-
-- **Pre:** set `sessie_timeout_minuten` to a small value in Configuratie.
-- **Steps:** stay idle past the time-out → trigger any `/api` action.
-- **Expected:** the request is rejected and the UI returns to the login screen with a
-  persistent "session expired due to inactivity" message; activity before the time-out
-  slides the expiry forward.
+- **MP-1 — Dagstaat waterbeheer** (`mp1-dagstaat.spec`, EPS W1)
+  - Een meetwaarde opslaan en na herladen terugvinden (persistentie).
+  - Gelijktijdige bewerking vanuit twee sessies geeft een optimistisch-concurrency-conflict
+    (409 + conflictpopup).
+- **MP-2 — Coördinator** (`mp2-coordinator.spec`, EPS W2)
+  - Een via de Admin-API geprovisioned coördinator vult de daggegevens (luchttemperatuur +
+    bezoekers) van vandaag in; die blijven na herladen bewaard.
+- **MP-3 — Actie afhandelen** (`mp3-actie.spec`, EPS W3)
+  - Een meting onder de actie-drempel (lage flow) roept een verplichte taak op, die in Taken
+    wordt afgevinkt (resolve).
+- **MP-4 — Limieten** (`mp4-limieten.spec`, EPS W4)
+  - Een limiet wijzigen (autosave) en daarna "Standaardwaarden" herstellen; persistentie via
+    `/api/limieten` geverifieerd.
+- **MP-6 — CSV export/import** (`mp6-csv.spec`, ADM-002/003)
+  - Een tabel exporteren en hetzelfde bestand weer importeren (round-trip).
+- **MP-7 — RBAC** (`mp7-rbac.spec`, AUTH-003)
+  - Administrator: beheer-navigatie zichtbaar, geen dagstaat; trend-endpoint → 403.
+  - Waterbeheerder: dagstaat-navigatie zichtbaar, geen beheer; configuratie-endpoint → 403.
+- **MP-8 — Volledige database-reset** (`mp8-db-reset.spec`, ADM-004) — `E2E_DESTRUCTIVE=1`
+  - Een nieuwe database aanmaken met dubbele bevestiging logt de gebruiker uit.
+- **MP-9 — Sessie-time-out** (`mp9-sessie-timeout.spec`, AUTH-006/007) — `E2E_SLOW=1`
+  - Na inactiviteit langer dan de ingestelde time-out verloopt de sessie en verschijnt het
+    loginscherm.
 
 ---
 
@@ -271,102 +419,9 @@ Each procedure lists **preconditions → steps → expected result**. Record the
 | TRD       | 001          | TC-TRD-01                             |
 | KPP       | 001..004     | TC-KPP-01..04                         |
 
-> EPS R-004 (browser-E2E) — **gesloten**: de demonstratieprocedures zijn nu
-> geautomatiseerd met Playwright (`test/e2e/`, zie Appendix A §E2E en §4).
-
----
-
-## Appendix A — Volledige test-inventaris
-
-Alle geautomatiseerde tests, per suite. Samen dekken ze de functionaliteit uit de EPS
-(zie de traceability in §3/§5). Draai ze via `python qualify.py` (alles) of
-`python qualify.py --fast` (zonder de trage E2E).
-
-### Backend — PHPUnit unit (`backend/test/Unit/`)
-
-Controllers:
-
-- `Controllers/ActieTekstenControllerTest` — actie-tekstsjablonen ophalen/opslaan/validatie.
-- `Controllers/AuthControllerTest` — login / logout / ingelogd.
-- `Controllers/ConfiguratieControllerTest` — configuratie ophalen/bijwerken + `/api/seizoen`.
-- `Controllers/CoordinatorenControllerTest` — coördinator metingen/checklist/daggegevens/logboek.
-- `Controllers/DatabaseControllerTest` — export/import/truncate/reset + guards.
-- `Controllers/DienstControllerTest` — waterbeheer-dienst (wie op dienst).
-- `Controllers/GebruikersControllerTest` — gebruikersbeheer (CRUD, rollen).
-- `Controllers/LimietenControllerTest` — limieten ophalen/defaults/opslaan.
-- `Controllers/LogboekControllerTest` — waterbeheer-logboek toevoegen/cap/verwijderen.
-- `Controllers/MetingenControllerTest` — meetwaarden opslaan/laden, acties, bezoekers, gebonden chloor.
-- `Controllers/RollenControllerTest` — rollen- en rechtenbeheer.
-- `Controllers/RondetakenControllerTest` — rondetaken voltooien/heropenen.
-- `Controllers/TakenControllerTest` — samengestelde takenlijst (acties + rondetaken).
-- `Controllers/TrendControllerTest` — trend metingen/verbruik (waterbeheer-only, 403s).
-- `Controllers/VerbruikControllerTest` — verbruik diep/ondiep + verwarmingssysteem.
-- `Controllers/VersieControllerTest` — `/api/versie` (versie + commit).
-
-Services:
-
-- `Services/AuthServiceTest` — weergavenaam-tiebreak.
-- `Services/ConfiguratieServiceTest` — seizoen/validatie/allowlist (#115).
-- `Services/DatabaseServiceTest` — CSV-export/-import-logica (bad_naam↔bad_id).
-- `Services/TakenServiceTest` — actie-generatie per drempelwaarde.
-
-Support + validatie:
-
-- `Support/AuteurTest` — auteur-/attributiebepaling.
-- `Support/HistorieTest` — recht om dagen in het verleden te bewerken (`mag_historie`).
-- `Support/WachtwoordTest` — bcrypt hash/verify + legacy-plaintext-upgrade.
-- `Validation/ValidatorTest` — invoervalidatie (alle schema's).
-
-### Backend — PHPUnit integratie (`backend/test/Integration/`, echte MySQL)
-
-- `ActiesRepositoryTest` — actie-generatie per drempel + regeneratie.
-- `DatabaseVoorbeelddataTest` — voorbeelddata-generatie + seed-defaults.
-- `GebruikersRepositoryTest` — gebruikers-CRUD + hash-bij-opslaan.
-- `LimietenRepositoryTest` — limieten upsert/defaults.
-- `MetingenRepositoryTest` — date-keyed upserts.
-- `OptimistischTest` — optimistische concurrency (alle 409-takken).
-- `RollenRepositoryTest` — rollen/rechten-persistentie.
-
-### Frontend — Jest + jsdom (`test/unit/frontend/`)
-
-- `actieteksten.test` — actie-tekstenmodule.
-- `api.dom.test` — API-module (fetch, sessie-afhandeling).
-- `auth-login-velden.dom.test` — login-velden wissen (#106).
-- `auth-sessie.dom.test` — afhandeling sessie-verloop.
-- `badge-volledigheid-coexistentie.dom.test` — volledigheidsbadges naast actie-markers.
-- `bezoekers-display.dom.test` — bezoekersweergave.
-- `configuratie.dom.test` — configuratiescherm render/opslaan (incl. datum-type #115).
-- `coordinatorBlok.dom.test` — coördinator-meetblok render.
-- `datum-vandaag-na-login.dom.test` — datum standaard op vandaag na login (#122).
-- `gebonden-chloor-zichtbaarheid.dom.test` — zichtbaarheid gebonden-chloorveld.
-- `grotebaden.dom.test` — diep/ondiep meetwaarden-save-flow + validatie.
-- `helpers.test` — pure helperfuncties.
-- `laadmetingen-taken.dom.test` — `laadMetingen` + taken-veldmarkers.
-- `leesmodus-knoppen.dom.test` — read-only modus zonder schrijfrecht.
-- `limieten.test` — limieten GROEPEN/LABELS + normalisatie (seizoen verhuisd #115).
-- `logboek-race.dom.test` — logboek-autosave race.
-- `nav.test` — datumnavigatie + seizoensgrenzen uit configuratie (#115).
-- `peuterbad.dom.test` — peuterbad meetwaarden-save-flow.
-- `subtab-actie.dom.test` — subtab-wissel op het acties-scherm.
-- `taken.test` — takengroepering (drempels per bad).
-- `verbruik.dom.test` — verbruik-delta's (vandaag − vorige).
-- `volledigheid.dom.test` — volledigheidsindicatoren.
-
-### E2E — Playwright (`test/e2e/`, onbemand, geen Claude/MCP)
-
-Automatiseren de demonstratieprocedures uit §4 (standaard mee, tenzij anders vermeld):
-
-- `mp1-dagstaat.spec` — MP-1 (dagstaat + concurrency-conflict).
-- `mp2-coordinator.spec` — MP-2 (coördinator, account via Admin-API geprovisioned).
-- `mp3-actie.spec` — MP-3 (actie opgeroepen + afgevinkt).
-- `mp4-limieten.spec` — MP-4 (limiet wijzigen + standaardwaarden).
-- `mp6-csv.spec` — MP-6 (CSV-export/-import round-trip).
-- `mp7-rbac.spec` — MP-7 (RBAC nav ↔ API-guards).
-- `mp8-db-reset.spec` — MP-8 (DB-reset) — achter `E2E_DESTRUCTIVE=1`.
-- `mp9-sessie-timeout.spec` — MP-9 (sessie-time-out) — achter `E2E_SLOW=1`.
-
-> **MP-5** (deploy-smoke op de gedeelde host) blijft handmatig — het is een
-> host/FTP-controle, geen app-UI-scenario.
+> EPS R-004 (browser-E2E) — **gesloten**: de demonstratieprocedures MP-1..MP-9 zijn
+> geautomatiseerd met Playwright (§4.4). Alleen MP-5 (deploy-smoke op de gedeelde host)
+> blijft een handmatige check.
 
 ---
 
