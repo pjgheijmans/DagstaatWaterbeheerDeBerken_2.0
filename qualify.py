@@ -30,6 +30,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TAR_DIR = os.path.join(ROOT, "docs", "tar")
+TPS_PAD = os.path.join(ROOT, "docs", "TPS.md")
 APP_URL = os.environ.get("E2E_BASE_URL", "http://localhost:8888")
 
 # Map van E2E-specbestand -> MP-nummer (voor de TAR §4).
@@ -189,6 +190,34 @@ def run_e2e(destructive):
     return s, mp
 
 
+def controleer_tps_dekking():
+    """Controleer dat élk testbestand in docs/TPS.md §4 staat. Geeft (ok, totaal,
+    ontbrekend) terug. Zo blijft de test-spec meegroeien met de tests."""
+    import glob
+
+    bestanden = (
+        glob.glob(os.path.join(ROOT, "backend", "test", "**", "*Test.php"), recursive=True)
+        + glob.glob(os.path.join(ROOT, "test", "unit", "frontend", "*.test.ts"))
+        + glob.glob(os.path.join(ROOT, "test", "e2e", "*.spec.ts"))
+    )
+    try:
+        with open(TPS_PAD, encoding="utf-8") as fh:
+            tps = fh.read()
+    except Exception as e:
+        print(f"-> TPS-dekking: kan {TPS_PAD} niet lezen ({e})")
+        return False, 0, []
+    ontbrekend = sorted(
+        {re.sub(r"\.(php|ts)$", "", os.path.basename(b)) for b in bestanden}
+        - {s for s in re.findall(r"[\w.-]+", tps)}
+    )
+    if ontbrekend:
+        print(f"-> TPS-dekking: {len(ontbrekend)} testbestand(en) NIET in docs/TPS.md: "
+              + ", ".join(ontbrekend))
+    else:
+        print(f"-> TPS-dekking: alle {len(bestanden)} testbestanden staan in docs/TPS.md.")
+    return not ontbrekend, len(bestanden), ontbrekend
+
+
 def _git(*args):
     try:
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -204,7 +233,7 @@ def _versie():
         return "0"
 
 
-def schrijf_tar(suites, mp_resultaten, destructive):
+def schrijf_tar(suites, mp_resultaten, destructive, tps_info=(True, 0, [])):
     os.makedirs(TAR_DIR, exist_ok=True)
     nu = datetime.datetime.now()
     pad = os.path.join(TAR_DIR, f"TAR-{nu.strftime('%Y-%m-%d_%H%M')}.md")
@@ -212,7 +241,7 @@ def schrijf_tar(suites, mp_resultaten, destructive):
     branch = _git("rev-parse", "--abbrev-ref", "HEAD")
     versie = _versie()
     totaal = {k: sum(getattr(s, k) for s in suites) for k in ("tests", "passed", "failed", "skipped")}
-    alles_ok = all(s.ok for s in suites)
+    alles_ok = all(s.ok for s in suites) and tps_info[0]
 
     mp_namen = {
         "MP-1": "Daily water log + 409 (W1)",
@@ -249,6 +278,12 @@ def schrijf_tar(suites, mp_resultaten, destructive):
         regels.append(rij(s))
     regels.append(f"| **Totaal** | | {totaal['tests']} | {totaal['passed']} | "
                   f"{totaal['failed']} | {totaal['skipped']} |")
+    regels.append("")
+    tps_ok, tps_totaal, tps_ontbrekend = tps_info
+    if tps_ok:
+        regels.append(f"**TPS-dekking:** PASS — alle {tps_totaal} testbestanden staan in `docs/TPS.md` §4.")
+    else:
+        regels.append(f"**TPS-dekking:** FAIL — niet in `docs/TPS.md`: {', '.join(tps_ontbrekend)}.")
     regels.append("")
     if mp_resultaten:
         regels.append("## Demonstratieprocedures (MP-…, via E2E)")
@@ -295,6 +330,9 @@ def main():
     p.add_argument("--no-tar", action="store_true", help="geen TAR schrijven (volledige modus)")
     args = p.parse_args()
 
+    # TPS-dekkingscontrole (pure tekst/bestandscheck; geen stack nodig).
+    tps_ok, tps_totaal, tps_ontbrekend = controleer_tps_dekking()
+
     _docker_up()
 
     suites = []
@@ -318,10 +356,12 @@ def main():
     for s in suites:
         vlag = "OK  " if s.ok else "FAIL"
         print(f"  [{vlag}] {s.naam:32} tests={s.tests} pass={s.passed} fail={s.failed} skip={s.skipped}")
-    alles_ok = all(s.ok for s in suites)
+    print(f"  [{'OK  ' if tps_ok else 'FAIL'}] {'TPS-dekking (alle tests in §4)':32} "
+          + (f"{tps_totaal} bestanden beschreven" if tps_ok else f"{len(tps_ontbrekend)} ontbreken"))
+    alles_ok = all(s.ok for s in suites) and tps_ok
 
     if not args.fast and not args.no_tar:
-        pad = schrijf_tar(suites, mp_resultaten, args.destructive)
+        pad = schrijf_tar(suites, mp_resultaten, args.destructive, (tps_ok, tps_totaal, tps_ontbrekend))
         print(f"\n-> TAR geschreven: {pad}")
 
     print("\n" + ("ALLE SUITES GESLAAGD" if alles_ok else "ER ZIJN GEFAALDE SUITES"))

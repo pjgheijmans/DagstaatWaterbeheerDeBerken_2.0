@@ -72,12 +72,17 @@ auditing (tracked as EPS risks).
 
 ### 2.1 Test levels
 
-| Level               | Tool                | Where                       | DB            |
-| ------------------- | ------------------- | --------------------------- | ------------- |
-| Backend unit        | PHPUnit 9.6         | `backend/test/Unit/`        | none (mocked) |
-| Backend integration | PHPUnit 9.6 + MySQL | `backend/test/Integration/` | real MySQL 8  |
-| Frontend unit/DOM   | Jest + jsdom (Node) | `test/unit/frontend/`       | none          |
-| End-to-end (browser)| Playwright (Node)   | `test/e2e/`                 | dev/CI (real) |
+| Level                      | Tool                | Where                       | DB            |
+| -------------------------- | ------------------- | --------------------------- | ------------- |
+| Backend unit               | PHPUnit 9.6         | `backend/test/Unit/`        | none (mocked) |
+| Backend integration        | PHPUnit 9.6 + MySQL | `backend/test/Integration/` | real MySQL 8  |
+| Frontend unit/DOM          | Jest + jsdom (Node) | `test/unit/frontend/`       | none          |
+| System / end-to-end (E2E)  | Playwright (Node)   | `test/e2e/`                 | dev/CI (real) |
+
+De onderste laag is het **systeemtestniveau**: de E2E-tests (§4.4) oefenen het volledig
+geïntegreerde systeem via zijn echte externe interface (browser → Apache/PHP → MySQL,
+niets gemockt) en dekken de EPS-workflows (W1–W4). De drie bovenste lagen zijn unit- en
+integratieniveau.
 
 Each automated layer mocks the layer below (controller↔IService, service↔IRepository);
 repositories are exercised against a real MySQL in the integration suite. Frontend DOM
@@ -370,10 +375,12 @@ worden gemockt. Gegroepeerd per thema.
   - `api.dom.test` — `parseNumberValue`: null bij onbekend/leeg veld, geheel getal, komma→punt,
     0 als 0, null bij niet-numeriek, negatieve waarden (kern van de peuterbad-opslagfix).
 
-### 4.4 End-to-end (Playwright, `test/e2e/`) — geautomatiseerde scenario's
+### 4.4 System / end-to-end (Playwright, `test/e2e/`) — geautomatiseerde scenario's
 
-Dit waren de handmatige demonstratieprocedures (MP-1..MP-9); ze draaien nu **onbemand**
-via Playwright tegen de echte applicatie (headless browser), zonder Claude/MCP. Elk
+Dit is het **systeemtestniveau**: de tests oefenen het volledig geïntegreerde systeem
+via de echte UI + HTTP-API + database. Het waren de handmatige demonstratieprocedures
+(MP-1..MP-9); ze draaien nu **onbemand** via Playwright tegen de echte applicatie
+(headless browser), zonder Claude/MCP. Elk
 scenario beschrijft de rol, de handelingen en wat geverifieerd wordt. MP-8 en MP-9 staan
 standaard uit (te traag/destructief) en draaien met `E2E_DESTRUCTIVE=1` resp. `E2E_SLOW=1`
 (o.a. in CI, met een wegwerp-DB).
