@@ -7,6 +7,30 @@ volgt losjes [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/); versies v
 De versie in de app (kop, `/api/versie`) komt uit `backend/composer.json`
 (`package.json` is de dev-fallback) — houd die gelijk aan de nieuwste regel hieronder.
 
+## [Niet uitgebracht]
+
+### Toegevoegd
+- **Geautomatiseerde testsuite & kwaliteitsscript** — alle demonstratie-procedures
+  draaien nu als Playwright-systeemtests (`test/e2e/`, ST-1…ST-9) onbeheerd (zonder
+  Claude). `test/qualify.py` draait de suites in twee niveaus (snel / volledig) en
+  schrijft optioneel een TAR (`--tar`); de TPS is herschreven als volledige
+  testspecificatie met een dekkingscontrole. Eigen CI-workflow voor de E2E-suite.
+  (#126)
+
+### Opgelost
+- **E2E-CI kon de stack nooit starten.** De Docker-build brak op end-of-life Debian
+  bullseye (apt 404) → apt-bronnen nu naar `archive.debian.org`. En `init.sql` werd
+  via `/docker-entrypoint-initdb.d/` door de kale mysql-client gedraaid ("Duplicate
+  column" → db-container unhealthy) → die mount verwijderd; het schema komt van
+  `php bin/init-db.php`. Repareert ook een verse lokale `docker compose up --build`.
+  (#128, PR #129)
+- **Systeemtest ST-8** (database-reset) klikte door de modal-uit-animatie soms de
+  verkeerde knop, waardoor de uitlog-/loginstap niet echt werd getest; nu gericht op
+  de unieke knoptekst per modal. (#128, PR #129)
+- **Systeemtest ST-3** (actie afhandelen) was flaky: de `waitForResponse` op het
+  resolve-response racete met de her-render van de takenlijst. Nu wordt op
+  serverstatus gepolld (`/api/acties`). (#131, PR #130)
+
 ## [1.1] - 2026-12-31
 
 ### Toegevoegd
