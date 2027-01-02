@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""qualify — draai de autotest-suites en (op aanvraag) werk de TAR bij.
+"""qualify — draai de autotest-suites; schrijf de TAR alleen op aanvraag (#126).
 
-Twee modi (#126):
-
-  Snel — na ELKE codewijziging, zonder de trage browsertests, zonder TAR:
-      python qualify.py --fast
+  Snel — na ELKE codewijziging, zonder de trage browsertests:
+      python test/qualify.py --fast
       -> backend-unit + backend-integratie + frontend (jsdom) + ESLint
 
-  Volledig — OP AANVRAAG: alle testen incl. de trage Playwright-E2E, én schrijf een
-  TAR-rapport:
-      python qualify.py
-      -> het bovenstaande + Playwright-E2E (incl. de trage MP-9) + docs/tar/TAR-<datum>.md
-      Voeg --destructive toe om ook MP-8 (volledige DB-reset) mee te draaien.
+  Volledig — alle testen incl. de trage Playwright-E2E:
+      python test/qualify.py
+      -> het bovenstaande + Playwright-E2E (incl. de trage ST-9)
+      Voeg --destructive toe om ook ST-8 (volledige DB-reset) mee te draaien.
 
-Vereist de draaiende Docker-stack; qualify start die zo nodig (`docker compose up -d`).
-De backend-suites draaien in de `web`-container, de frontend/E2E vanaf de repo-root.
+  TAR schrijven (op aanvraag) — voeg --tar toe aan de volledige run:
+      python test/qualify.py --tar
+      -> draait alles én schrijft docs/tar/TAR-<datum>.md
+
+Geen enkele modus overschrijft de TAR zonder --tar. Vereist de draaiende Docker-stack;
+qualify start die zo nodig (`docker compose up -d`).
 """
 
 import argparse
@@ -28,21 +29,21 @@ import tempfile
 import time
 import urllib.request
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TAR_DIR = os.path.join(ROOT, "docs", "tar")
 TPS_PAD = os.path.join(ROOT, "docs", "TPS.md")
 APP_URL = os.environ.get("E2E_BASE_URL", "http://localhost:8888")
 
-# Map van E2E-specbestand -> MP-nummer (voor de TAR §4).
+# Map van E2E-specbestand -> ST-nummer (voor de TAR §4).
 E2E_MP = {
-    "mp1-dagstaat": "MP-1",
-    "mp2-coordinator": "MP-2",
-    "mp3-actie": "MP-3",
-    "mp4-limieten": "MP-4",
-    "mp6-csv": "MP-6",
-    "mp7-rbac": "MP-7",
-    "mp8-db-reset": "MP-8",
-    "mp9-sessie-timeout": "MP-9",
+    "st1-dagstaat": "ST-1",
+    "st2-coordinator": "ST-2",
+    "st3-actie": "ST-3",
+    "st4-limieten": "ST-4",
+    "st6-csv": "ST-6",
+    "st7-rbac": "ST-7",
+    "st8-db-reset": "ST-8",
+    "st9-sessie-timeout": "ST-9",
 }
 
 
@@ -144,7 +145,7 @@ def run_lint():
 
 
 def run_e2e(destructive):
-    """Draai Playwright met JSON-reporter; geef (Suite, per-MP-resultaten) terug."""
+    """Draai Playwright met JSON-reporter; geef (Suite, per-ST-resultaten) terug."""
     s = Suite("E2E (Playwright)", "npm run test:e2e")
     env = dict(os.environ, E2E_SLOW="1")
     if destructive:
@@ -244,15 +245,15 @@ def schrijf_tar(suites, mp_resultaten, destructive, tps_info=(True, 0, [])):
     alles_ok = all(s.ok for s in suites) and tps_info[0]
 
     mp_namen = {
-        "MP-1": "Daily water log + 409 (W1)",
-        "MP-2": "Coordinator round (W2)",
-        "MP-3": "Resolve an action (W3)",
-        "MP-4": "Adjust limits (W4)",
-        "MP-5": "Deployment smoke test (shared host)",
-        "MP-6": "CSV export / import",
-        "MP-7": "Role-based access matrix",
-        "MP-8": "Full database reset",
-        "MP-9": "Session idle time-out",
+        "ST-1": "Daily water log + 409 (W1)",
+        "ST-2": "Coordinator round (W2)",
+        "ST-3": "Resolve an action (W3)",
+        "ST-4": "Adjust limits (W4)",
+        "ST-5": "Deployment smoke test (shared host)",
+        "ST-6": "CSV export / import",
+        "ST-7": "Role-based access matrix",
+        "ST-8": "Full database reset",
+        "ST-9": "Session idle time-out",
     }
 
     def rij(s):
@@ -286,18 +287,18 @@ def schrijf_tar(suites, mp_resultaten, destructive, tps_info=(True, 0, [])):
         regels.append(f"**TPS-dekking:** FAIL — niet in `docs/TPS.md`: {', '.join(tps_ontbrekend)}.")
     regels.append("")
     if mp_resultaten:
-        regels.append("## Demonstratieprocedures (MP-…, via E2E)")
+        regels.append("## Systeem- / E2E-tests (ST-…)")
         regels.append("")
-        regels.append("| MP | Procedure | Resultaat |")
+        regels.append("| ST | Procedure | Resultaat |")
         regels.append("| -- | --------- | --------- |")
         for nr in sorted(mp_namen):
             res = mp_resultaten.get(nr)
-            if nr == "MP-5":
+            if nr == "ST-5":
                 res = "HANDMATIG"  # deploy-smoke op de host, niet geautomatiseerd
             regels.append(f"| {nr} | {mp_namen[nr]} | {res or '—'} |")
-        if not destructive and mp_resultaten.get("MP-8") is None:
+        if not destructive and mp_resultaten.get("ST-8") is None:
             regels.append("")
-            regels.append("> MP-8 (destructief) niet gedraaid — start qualify met `--destructive`.")
+            regels.append("> ST-8 (destructief) niet gedraaid — start qualify met `--destructive`.")
         regels.append("")
     regels.append("## Anomalieën")
     regels.append("")
@@ -326,8 +327,8 @@ def main():
     p.add_argument("--fast", action="store_true",
                    help="alleen snelle suites (unit + integratie + frontend + lint); geen E2E, geen TAR")
     p.add_argument("--destructive", action="store_true",
-                   help="ook MP-8 (volledige DB-reset) meedraaien (alleen wegwerp-DB)")
-    p.add_argument("--no-tar", action="store_true", help="geen TAR schrijven (volledige modus)")
+                   help="ook ST-8 (volledige DB-reset) meedraaien (alleen wegwerp-DB)")
+    p.add_argument("--tar", action="store_true", help="schrijf óók een TAR-rapport in docs/tar/ (alleen volledige modus)")
     args = p.parse_args()
 
     # TPS-dekkingscontrole (pure tekst/bestandscheck; geen stack nodig).
@@ -360,7 +361,7 @@ def main():
           + (f"{tps_totaal} bestanden beschreven" if tps_ok else f"{len(tps_ontbrekend)} ontbreken"))
     alles_ok = all(s.ok for s in suites) and tps_ok
 
-    if not args.fast and not args.no_tar:
+    if not args.fast and args.tar:
         pad = schrijf_tar(suites, mp_resultaten, args.destructive, (tps_ok, tps_totaal, tps_ontbrekend))
         print(f"\n-> TAR geschreven: {pad}")
 

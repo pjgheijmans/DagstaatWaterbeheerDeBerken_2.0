@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test';
 import { login, USERS } from './helpers';
 
 /**
- * MP-6 — CSV export/import (ADM-002/003). Administrator exporteert een tabel en
+ * ST-6 — CSV export/import (ADM-002/003). Administrator exporteert een tabel en
  * importeert het bestand weer terug (round-trip zonder dataverlies).
  */
-test.describe('MP-6 — CSV export/import', () => {
+test.describe('ST-6 — CSV export/import', () => {
     const tabel = 'metingen_diep_ondiep';
 
     test('export en daarna import van dezelfde tabel lukt', async ({ page }) => {

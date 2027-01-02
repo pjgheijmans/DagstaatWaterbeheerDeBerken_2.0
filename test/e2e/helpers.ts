@@ -9,7 +9,7 @@ export const USERS = {
     waterbeheer: { user: 'pheijmans', pass: 'Paul' },
 };
 
-/** Wegwerp coördinator-testaccount dat via de Admin-API wordt aangemaakt (MP-2). */
+/** Wegwerp coördinator-testaccount dat via de Admin-API wordt aangemaakt (ST-2). */
 export const COORD = { user: 'e2e_coord', pass: 'e2e_coord_pw' };
 
 /** ISO-datum (JJJJ-MM-DD) van vandaag. */

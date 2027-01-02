@@ -15,7 +15,7 @@
 > remain the executable specification and the live evidence (run in CI on every push);
 > §4 mirrors them so the coverage is readable without opening the code. Results of a
 > given run are recorded in a TAR (Test Analysis Report) — generate one with
-> `python qualify.py`. Requirement IDs (AUTH-, GEN-, WB-, CO-, ACT-, LIM-, ADM-, TRD-,
+> `python test/qualify.py`. Requirement IDs (AUTH-, GEN-, WB-, CO-, ACT-, LIM-, ADM-, TRD-,
 > CFG-, KPP-) are defined in the EPS.
 
 ---
@@ -59,8 +59,8 @@ auditing (tracked as EPS risks).
 
 - **Verification methods** (per EPS §8): **T** Test (automated), **D** Demonstration,
   **I** Inspection, **A** Analysis. Nagenoeg alles is nu **T**: de vroegere
-  demonstratieprocedures (MP-1..MP-9) zijn geautomatiseerd als E2E-tests (§4.4). Alleen
-  MP-5 (deploy-smoke op de gedeelde host) blijft een handmatige check (§5 van de EPS-risico's).
+  demonstratieprocedures (ST-1..ST-9) zijn geautomatiseerd als E2E-tests (§4.4). Alleen
+  ST-5 (deploy-smoke op de gedeelde host) blijft een handmatige check (§5 van de EPS-risico's).
 - **Test-case IDs:** `TC-<area>-<n>` (§3) verwijzen naar de requirement-dekking; de
   concrete tests staan per suite in §4.
 - A requirement is **verified** when its automated tests pass (in CI / via `qualify.py`)
@@ -91,11 +91,13 @@ the real application (Apache + PHP + MySQL) through a headless browser.
 
 ### 2.2 How to run
 
-Snel (na elke wijziging) en volledig (op aanvraag, schrijft een TAR) via één script:
+Snel (na elke wijziging) en volledig (op aanvraag) via één script; de TAR wordt alleen
+met `--tar` geschreven:
 
 ```
-python qualify.py --fast   # backend-unit + integratie + frontend + ESLint (geen E2E, geen TAR)
-python qualify.py          # bovenstaande + Playwright-E2E + schrijft docs/tar/TAR-<datum>.md
+python test/qualify.py --fast   # backend-unit + integratie + frontend + ESLint (geen E2E)
+python test/qualify.py          # bovenstaande + Playwright-E2E (geen TAR)
+python test/qualify.py --tar    # volledige run + schrijft docs/tar/TAR-<datum>.md
 ```
 
 Of per suite:
@@ -109,7 +111,7 @@ npm run test:e2e                                     # E2E (Playwright; app moet
 
 CI draait alle suites op elke push/PR: `php-tests.yml` (PHPUnit), `frontend-tests.yml`
 (Jest + ESLint) en `e2e-tests.yml` (start de Docker-stack en draait Playwright, incl.
-de achter-een-vlag MP-8/MP-9).
+de achter-een-vlag ST-8/ST-9).
 
 ### 2.3 Test data & isolation
 
@@ -130,36 +132,36 @@ de achter-een-vlag MP-8/MP-9).
 | TC-ID      | Req(s)                | Method | Verification                                                                                                                                    |
 | ---------- | --------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | TC-AUTH-01 | AUTH-001/002/004      | T      | §4.1.1 AuthController, §4.1.2 AuthService; login/logout/ingelogd + session                                                                      |
-| TC-AUTH-02 | AUTH-003 (RBAC)       | T      | §4.1.1 (401/403 op de controllers), §4.4 MP-7 (access-matrix E2E)                                                                               |
+| TC-AUTH-02 | AUTH-003 (RBAC)       | T      | §4.1.1 (401/403 op de controllers), §4.4 ST-7 (access-matrix E2E)                                                                               |
 | TC-AUTH-03 | AUTH-005              | T      | §4.1.3 WachtwoordTest (bcrypt/verify/legacy), §4.2 GebruikersRepositoryTest (hash on write)                                                     |
-| TC-AUTH-04 | AUTH-006/007, CFG-001 | T      | §4.1.1 ConfiguratieController + §4.1.2 ConfiguratieService (validatie), §4.3 auth-sessie/configuratie, §4.4 MP-9 (idle-timeout)                  |
+| TC-AUTH-04 | AUTH-006/007, CFG-001 | T      | §4.1.1 ConfiguratieController + §4.1.2 ConfiguratieService (validatie), §4.3 auth-sessie/configuratie, §4.4 ST-9 (idle-timeout)                  |
 | TC-RBAC-05 | AUTH-003 (read-only)  | T      | §4.3 leesmodus-knoppen (write-knoppen uit zonder schrijfrecht)                                                                                  |
-| TC-GEN-01  | GEN-001/002/005       | T      | §4.2 MetingenRepositoryTest (date-keyed upserts), §4.4 MP-1                                                                                      |
+| TC-GEN-01  | GEN-001/002/005       | T      | §4.2 MetingenRepositoryTest (date-keyed upserts), §4.4 ST-1                                                                                      |
 | TC-GEN-02  | GEN-003/004           | T      | §4.3 grotebaden/peuterbad/verbruik + §4.1.4 ValidatorTest                                                                                        |
 | TC-GEN-03  | GEN-006 (author)      | T      | §4.1.3 AuteurTest; attributie in repo-/integratietests                                                                                           |
-| TC-GEN-04  | GEN-007 (concurrency) | T      | §4.2 OptimistischTest (alle 409-takken), §4.3 grotebaden (409 round-trip), §4.4 MP-1 (concurrency)                                               |
+| TC-GEN-04  | GEN-007 (concurrency) | T      | §4.2 OptimistischTest (alle 409-takken), §4.3 grotebaden (409 round-trip), §4.4 ST-1 (concurrency)                                               |
 | TC-GEN-05  | GEN-008/009           | T      | §4.3 volledigheid/badge-coexistentie, §4.1.1 VersieController                                                                                    |
 | TC-HIST-06 | GEN-006 (historie)    | T      | §4.1.3 HistorieTest; §4.1.1 (historie-403 op Metingen/Logboek/Rondetaken)                                                                        |
-| TC-WB-01   | WB-001..004, WB-006   | T      | §4.1.1 Metingen/Verbruik-controllers, §4.2 MetingenRepositoryTest, §4.4 MP-1                                                                      |
+| TC-WB-01   | WB-001..004, WB-006   | T      | §4.1.1 Metingen/Verbruik-controllers, §4.2 MetingenRepositoryTest, §4.4 ST-1                                                                      |
 | TC-WB-02   | WB-005 (deltas)       | T      | §4.3 verbruik/helpers (vandaag − vorige)                                                                                                         |
-| TC-WB-03   | WB-007 (visitors)     | T      | §4.1.1 MetingenController (bezoekers), §4.3 bezoekers-display, §4.4 MP-2                                                                          |
+| TC-WB-03   | WB-007 (visitors)     | T      | §4.1.1 MetingenController (bezoekers), §4.3 bezoekers-display, §4.4 ST-2                                                                          |
 | TC-WB-04   | WB-008 (logboek)      | T      | §4.1.1 LogboekController; §4.3 leesmodus (add-knop)                                                                                               |
 | TC-WB-05   | WB-009 (duty)         | T      | §4.1.1 DienstController                                                                                                                           |
-| TC-CO-01   | CO-001..004           | T      | §4.1.1 CoordinatorenController, §4.3 coordinatorBlok, §4.4 MP-2                                                                                   |
+| TC-CO-01   | CO-001..004           | T      | §4.1.1 CoordinatorenController, §4.3 coordinatorBlok, §4.4 ST-2                                                                                   |
 | TC-ACT-01  | ACT-001/005           | T      | §4.1.2 TakenService, §4.2 ActiesRepositoryTest (elk actietype + regeneratie)                                                                     |
 | TC-ACT-02  | ACT-002 (grouping)    | T      | §4.3 taken/subtab-actie (gevouwen per bad)                                                                                                       |
-| TC-ACT-03  | ACT-003/004           | T      | §4.1.1 Taken/RondetakenController, §4.4 MP-3 (resolve/reopen)                                                                                     |
+| TC-ACT-03  | ACT-003/004           | T      | §4.1.1 Taken/RondetakenController, §4.4 ST-3 (resolve/reopen)                                                                                     |
 | TC-ACT-04  | ACT-006 (texts)       | T      | §4.1.1 ActieTekstenController, §4.3 actieteksten (plaatshouders)                                                                                 |
-| TC-LIM-01  | LIM-001/002/003       | T      | §4.1.1 LimietenController, §4.2 LimietenRepositoryTest, §4.3 limieten, §4.4 MP-4                                                                  |
+| TC-LIM-01  | LIM-001/002/003       | T      | §4.1.1 LimietenController, §4.2 LimietenRepositoryTest, §4.3 limieten, §4.4 ST-4                                                                  |
 | TC-ADM-01  | ADM-001               | T      | §4.1.1 GebruikersController, §4.2 GebruikersRepositoryTest                                                                                        |
-| TC-ADM-02  | ADM-002/003 (CSV)     | T      | §4.1.1 DatabaseController (export/import), §4.1.2 DatabaseService, §4.4 MP-6                                                                      |
-| TC-ADM-03  | ADM-004 (reset)       | T      | §4.1.1 DatabaseController (guards), §4.4 MP-8 (dubbele bevestiging + uitloggen)                                                                   |
+| TC-ADM-02  | ADM-002/003 (CSV)     | T      | §4.1.1 DatabaseController (export/import), §4.1.2 DatabaseService, §4.4 ST-6                                                                      |
+| TC-ADM-03  | ADM-004 (reset)       | T      | §4.1.1 DatabaseController (guards), §4.4 ST-8 (dubbele bevestiging + uitloggen)                                                                   |
 | TC-ROL-01  | AUTH-003 (rollen)     | T      | §4.1.1 RollenController, §4.2 RollenRepositoryTest                                                                                                |
 | TC-TRD-01  | TRD-001               | T      | §4.1.1 TrendController (waterbeheer-only 403s)                                                                                                    |
-| TC-KPP-01  | KPP-001 (autosave)    | T      | §4.3 configuratie/grotebaden (debounce-autosave), §4.4 MP-1                                                                                       |
+| TC-KPP-01  | KPP-001 (autosave)    | T      | §4.3 configuratie/grotebaden (debounce-autosave), §4.4 ST-1                                                                                       |
 | TC-KPP-02  | KPP-002               | T      | gedekt door TC-ACT-01 (actie bij drempel-save)                                                                                                   |
 | TC-KPP-03  | KPP-003               | T      | gedekt door TC-WB-02 (delta-correctheid)                                                                                                         |
-| TC-KPP-04  | KPP-004 (durability)  | T      | §4.2 integratie save+reload; §4.4 MP-1/MP-2 (persistentie na herladen)                                                                           |
+| TC-KPP-04  | KPP-004 (durability)  | T      | §4.2 integratie save+reload; §4.4 ST-1/ST-2 (persistentie na herladen)                                                                           |
 
 ---
 
@@ -379,33 +381,33 @@ worden gemockt. Gegroepeerd per thema.
 
 Dit is het **systeemtestniveau**: de tests oefenen het volledig geïntegreerde systeem
 via de echte UI + HTTP-API + database. Het waren de handmatige demonstratieprocedures
-(MP-1..MP-9); ze draaien nu **onbemand** via Playwright tegen de echte applicatie
+(ST-1..ST-9); ze draaien nu **onbemand** via Playwright tegen de echte applicatie
 (headless browser), zonder Claude/MCP. Elk
-scenario beschrijft de rol, de handelingen en wat geverifieerd wordt. MP-8 en MP-9 staan
+scenario beschrijft de rol, de handelingen en wat geverifieerd wordt. ST-8 en ST-9 staan
 standaard uit (te traag/destructief) en draaien met `E2E_DESTRUCTIVE=1` resp. `E2E_SLOW=1`
 (o.a. in CI, met een wegwerp-DB).
 
-- **MP-1 — Dagstaat waterbeheer** (`mp1-dagstaat.spec`, EPS W1)
+- **ST-1 — Dagstaat waterbeheer** (`st1-dagstaat.spec`, EPS W1)
   - Een meetwaarde opslaan en na herladen terugvinden (persistentie).
   - Gelijktijdige bewerking vanuit twee sessies geeft een optimistisch-concurrency-conflict
     (409 + conflictpopup).
-- **MP-2 — Coördinator** (`mp2-coordinator.spec`, EPS W2)
+- **ST-2 — Coördinator** (`st2-coordinator.spec`, EPS W2)
   - Een via de Admin-API geprovisioned coördinator vult de daggegevens (luchttemperatuur +
     bezoekers) van vandaag in; die blijven na herladen bewaard.
-- **MP-3 — Actie afhandelen** (`mp3-actie.spec`, EPS W3)
+- **ST-3 — Actie afhandelen** (`st3-actie.spec`, EPS W3)
   - Een meting onder de actie-drempel (lage flow) roept een verplichte taak op, die in Taken
     wordt afgevinkt (resolve).
-- **MP-4 — Limieten** (`mp4-limieten.spec`, EPS W4)
+- **ST-4 — Limieten** (`st4-limieten.spec`, EPS W4)
   - Een limiet wijzigen (autosave) en daarna "Standaardwaarden" herstellen; persistentie via
     `/api/limieten` geverifieerd.
-- **MP-6 — CSV export/import** (`mp6-csv.spec`, ADM-002/003)
+- **ST-6 — CSV export/import** (`st6-csv.spec`, ADM-002/003)
   - Een tabel exporteren en hetzelfde bestand weer importeren (round-trip).
-- **MP-7 — RBAC** (`mp7-rbac.spec`, AUTH-003)
+- **ST-7 — RBAC** (`st7-rbac.spec`, AUTH-003)
   - Administrator: beheer-navigatie zichtbaar, geen dagstaat; trend-endpoint → 403.
   - Waterbeheerder: dagstaat-navigatie zichtbaar, geen beheer; configuratie-endpoint → 403.
-- **MP-8 — Volledige database-reset** (`mp8-db-reset.spec`, ADM-004) — `E2E_DESTRUCTIVE=1`
+- **ST-8 — Volledige database-reset** (`st8-db-reset.spec`, ADM-004) — `E2E_DESTRUCTIVE=1`
   - Een nieuwe database aanmaken met dubbele bevestiging logt de gebruiker uit.
-- **MP-9 — Sessie-time-out** (`mp9-sessie-timeout.spec`, AUTH-006/007) — `E2E_SLOW=1`
+- **ST-9 — Sessie-time-out** (`st9-sessie-timeout.spec`, AUTH-006/007) — `E2E_SLOW=1`
   - Na inactiviteit langer dan de ingestelde time-out verloopt de sessie en verschijnt het
     loginscherm.
 
@@ -426,8 +428,8 @@ standaard uit (te traag/destructief) en draaien met `E2E_DESTRUCTIVE=1` resp. `E
 | TRD       | 001          | TC-TRD-01                             |
 | KPP       | 001..004     | TC-KPP-01..04                         |
 
-> EPS R-004 (browser-E2E) — **gesloten**: de demonstratieprocedures MP-1..MP-9 zijn
-> geautomatiseerd met Playwright (§4.4). Alleen MP-5 (deploy-smoke op de gedeelde host)
+> EPS R-004 (browser-E2E) — **gesloten**: de demonstratieprocedures ST-1..ST-9 zijn
+> geautomatiseerd met Playwright (§4.4). Alleen ST-5 (deploy-smoke op de gedeelde host)
 > blijft een handmatige check.
 
 ---

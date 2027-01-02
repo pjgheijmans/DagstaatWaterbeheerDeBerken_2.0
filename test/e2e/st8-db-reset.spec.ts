@@ -2,13 +2,13 @@ import { test, expect } from '@playwright/test';
 import { login, USERS } from './helpers';
 
 /**
- * MP-8 — Volledige database-reset (ADM-004). DESTRUCTIEF: wist alle data en zet de
+ * ST-8 — Volledige database-reset (ADM-004). DESTRUCTIEF: wist alle data en zet de
  * seed-defaults terug; de gebruiker wordt uitgelogd. Daarom standaard OVERGESLAGEN —
  * zet E2E_DESTRUCTIVE=1 en draai alleen tegen een wegwerp-/CI-database.
  */
 const DESTRUCTIVE = !!process.env.E2E_DESTRUCTIVE;
 
-test.describe('MP-8 — Volledige database-reset', () => {
+test.describe('ST-8 — Volledige database-reset', () => {
     test.skip(!DESTRUCTIVE, 'Destructief — zet E2E_DESTRUCTIVE=1 (alleen tegen een wegwerp-DB).');
     test.setTimeout(60_000);
 

@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import { login, USERS } from './helpers';
 
 /**
- * MP-4 — Limieten aanpassen (EPS W4). Administrator wijzigt een limiet (autosave) en
+ * ST-4 — Limieten aanpassen (EPS W4). Administrator wijzigt een limiet (autosave) en
  * zet daarna "Standaardwaarden" terug. De persistentie wordt via /api/limieten
  * geverifieerd i.p.v. via paginaherladingen — dat is in deze (trage) dev-omgeving
  * betrouwbaar én snel, en bewijst hetzelfde: de waarde staat echt in de database.
@@ -38,7 +38,7 @@ async function maxWatertempViaApi(page: Page): Promise<number> {
     return limieten?.watertemperatuur?.max;
 }
 
-test.describe('MP-4 — Limieten', () => {
+test.describe('ST-4 — Limieten', () => {
     test('limiet wijzigen en standaardwaarden herstellen (persistentie via API)', async ({ page }) => {
         await login(page, USERS.beheer.user, USERS.beheer.pass);
         await openLimieten(page);

@@ -14,8 +14,8 @@ Living specification + architecture notes, kept in sync with the PHP backend:
 
 - **`docs/EPS.md`** — Element Performance Specification (the requirements: functional + non-functional, grouped per role; Appendix A is the per-field input-value catalogue).
 - **`docs/EDS.md`** — Element Design Specification (how the design meets the EPS: design decisions `DD-…`, interfaces, data model, deployment, test strategy, traceability).
-- **`docs/TPS.md`** — Test Plan & Specification (test cases `TC-…` per requirement, referencing the automated suites, plus the manual/Demonstration procedures `MP-…`). Doesn't duplicate the test code — CI is the live evidence.
-- **`docs/TAR.md`** — Test Analysis Report **template**: copy + fill per milestone (release/hand-over) to record a dated snapshot of TPS execution (suite counts + CI run, `MP-…` outcomes, anomalies, sign-off). Not a living doc — CI is the ongoing record.
+- **`docs/TPS.md`** — Test Plan & Specification (test cases `TC-…` per requirement, referencing the automated suites, plus the manual/Demonstration procedures `ST-…`). Doesn't duplicate the test code — CI is the live evidence.
+- **`docs/TAR.md`** — Test Analysis Report **template**: copy + fill per milestone (release/hand-over) to record a dated snapshot of TPS execution (suite counts + CI run, `ST-…` outcomes, anomalies, sign-off). Not a living doc — CI is the ongoing record.
 - **`docs/architecture.md`** + **`docs/architecture/{backend,frontend,flows,database,testing}.md`** — architecture overview with Mermaid diagrams (request lifecycle, layering, ER diagram, sequence flows).
 
 Update these when you change behaviour, the HTTP API, the schema or the stack (bump the version + revision-history row in EPS/EDS). The Mermaid blocks render on GitHub — keep them valid; in prose, avoid a mid-sentence `+`/`-` that can wrap to a line start (Prettier turns it into a list bullet).
@@ -137,18 +137,21 @@ python deploy/restore.py [zip]        # restore a backup (DESTRUCTIVE); newest i
 ## Testing
 
 Four suites, in two tiers. **After every code change run the fast tier; the slow
-browser E2E runs on request.** One orchestrator, `qualify.py`, runs them and (in full
-mode) writes a TAR. The full inventory of every test file is in `docs/TPS.md` Appendix A.
+browser E2E runs on request.** One orchestrator, `test/qualify.py`, runs them; it writes
+a TAR **only** with `--tar`. Every test is specified in `docs/TPS.md` §4, and `qualify`
+fails if a test file is missing there.
 
-- **Fast (every change, no TAR):** backend unit + backend integration + frontend (jsdom)
-  + ESLint. → `python qualify.py --fast` (or `npm run qualify:fast`).
-- **Full (on request, writes a TAR):** the fast tier **plus** the Playwright E2E suite
-  (incl. the slow MP-9; add `--destructive` for MP-8). → `python qualify.py`
-  (or `npm run qualify`). Writes `docs/tar/TAR-<datum>.md` (gitignored; force-add a
-  milestone one to keep it). `qualify.py` starts the Docker stack if needed.
+- **Fast (every change):** backend unit + backend integration + frontend (jsdom) +
+  ESLint. → `python test/qualify.py --fast` (or `npm run qualify:fast`).
+- **Full (on request):** the fast tier **plus** the Playwright E2E suite (incl. the slow
+  ST-9; add `--destructive` for ST-8). → `python test/qualify.py` (or `npm run qualify`).
+  **No TAR** unless you ask for one.
+- **Full + TAR (on request):** add `--tar` to also write `docs/tar/TAR-<datum>.md`
+  (gitignored; force-add a milestone one to keep it). → `python test/qualify.py --tar`
+  (or `npm run qualify:tar`).
 
-You can still run each suite directly (below). **Do not run the E2E suite on every edit** —
-it's slow and needs the running app.
+`qualify` starts the Docker stack if needed. You can still run each suite directly
+(below). **Do not run the E2E suite on every edit** — it's slow and needs the running app.
 
 ### Backend — PHPUnit 9.6 (`backend/`)
 
@@ -183,12 +186,12 @@ npm run test:coverage  # with coverage (frontend/js only)
 
 ### End-to-end — Playwright (`test/e2e/`, Node)
 
-Headless browser tests that automate the TPS demonstration procedures (`MP-…`), run
+Headless browser tests that automate the TPS demonstration procedures (`ST-…`), run
 unattended (no Claude/MCP). They need the **running app** (`docker compose up -d`, on
 `:8888`). See `test/e2e/README.md`.
 
 ```
-npm run test:e2e       # all E2E (MP-1/2/3/4/6/7); MP-8/9 behind E2E_DESTRUCTIVE/E2E_SLOW
+npm run test:e2e       # all E2E (ST-1/2/3/4/6/7); ST-8/9 behind E2E_DESTRUCTIVE/E2E_SLOW
 ```
 
 `test/e2e/*.spec.ts` are Playwright, not Jest — `jest.config.js` ignores `test/e2e/`

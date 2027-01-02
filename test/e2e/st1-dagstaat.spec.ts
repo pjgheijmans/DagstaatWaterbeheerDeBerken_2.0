@@ -2,11 +2,11 @@ import { test, expect } from '@playwright/test';
 import { login, kiesDatum, USERS } from './helpers';
 
 /**
- * MP-1 — Dagelijkse waterbeheer-dagstaat (EPS W1). Geautomatiseerde versie van de
+ * ST-1 — Dagelijkse waterbeheer-dagstaat (EPS W1). Geautomatiseerde versie van de
  * demonstratieprocedure uit docs/TPS.md §4. Gebruikt vaste dagen binnen het seizoen,
  * zodat de tests niet afhangen van "vandaag" of bestaande data.
  */
-test.describe('MP-1 — Dagstaat waterbeheer', () => {
+test.describe('ST-1 — Dagstaat waterbeheer', () => {
     test('meetwaarde wordt opgeslagen en blijft na herladen behouden', async ({ page }) => {
         const datum = '2026-07-15';
         await login(page, USERS.waterbeheer.user, USERS.waterbeheer.pass);

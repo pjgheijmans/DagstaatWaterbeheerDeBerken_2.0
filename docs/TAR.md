@@ -17,7 +17,7 @@
 > `docs/TAR.md` (or `docs/tar/TAR-<milestone>.md` if keeping a history).
 >
 > **How to fill:** run the suites and the manual procedures from the TPS, paste the
-> counts + the CI run URL into §3, record each `MP-n` outcome in §4, set the
+> counts + the CI run URL into §3, record each `ST-n` outcome in §4, set the
 > per-block status in §5, log any anomalies in §6, and write the verdict in §7.
 
 ---
@@ -77,19 +77,19 @@ update them to the actual numbers for this milestone.
 
 ## 4. Manual / demonstration results
 
-One row per TPS procedure (`MP-1..MP-9`, see TPS §4). Result: PASS / FAIL / N/A.
+One row per TPS procedure (`ST-1..ST-9`, see TPS §4). Result: PASS / FAIL / N/A.
 
-| MP   | Procedure (TPS §4)                    | Date               | Tester       | Result     | Notes / evidence |
+| ST   | Procedure (TPS §4)                    | Date               | Tester       | Result     | Notes / evidence |
 | ---- | ------------------------------------- | ------------------ | ------------ | ---------- | ---------------- |
-| MP-1 | Daily water log happy path (W1) + 409 | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
-| MP-2 | Coordinator round (W2)                | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
-| MP-3 | Resolve an action (W3)                | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
-| MP-4 | Adjust limits (W4)                    | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
-| MP-5 | Deployment smoke test (shared host)   | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
-| MP-6 | CSV export / import                   | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
-| MP-7 | Role-based access matrix              | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
-| MP-8 | Full database reset                   | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
-| MP-9 | Session idle time-out                 | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
+| ST-1 | Daily water log happy path (W1) + 409 | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
+| ST-2 | Coordinator round (W2)                | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
+| ST-3 | Resolve an action (W3)                | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
+| ST-4 | Adjust limits (W4)                    | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
+| ST-5 | Deployment smoke test (shared host)   | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
+| ST-6 | CSV export / import                   | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
+| ST-7 | Role-based access matrix              | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
+| ST-8 | Full database reset                   | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
+| ST-9 | Session idle time-out                 | &lt;YYYY-MM-DD&gt; | &lt;name&gt; | &lt;..&gt; |                  |
 
 ---
 

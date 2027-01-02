@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { login, USERS } from './helpers';
 
 /**
- * MP-9 — Sessie-time-out (AUTH-006/007, CFG-001). Na inactiviteit langer dan de
+ * ST-9 — Sessie-time-out (AUTH-006/007, CFG-001). Na inactiviteit langer dan de
  * ingestelde time-out verloopt de sessie en verschijnt het loginscherm. Deze test is
  * traag (~70 s idle) en standaard OVERGESLAGEN — zet E2E_SLOW=1 om hem te draaien.
  */
@@ -19,7 +19,7 @@ async function zetTimeout(browser: import('@playwright/test').Browser, minuten: 
     await ctx.close();
 }
 
-test.describe('MP-9 — Sessie-time-out', () => {
+test.describe('ST-9 — Sessie-time-out', () => {
     test.skip(!SLOW, 'Traag (~70 s) — zet E2E_SLOW=1.');
     test.setTimeout(150_000);
 

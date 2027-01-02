@@ -1,33 +1,33 @@
 # End-to-end tests (Playwright)
 
 Geautomatiseerde versies van de handmatige/demonstratie-procedures uit
-`docs/TPS.md` (`MP-…`). Ze draaien **headless en onbemand** via Playwright — geen
+`docs/TPS.md` (`ST-…`). Ze draaien **headless en onbemand** via Playwright — geen
 Claude, MCP of browserextensie nodig.
 
 ## Dekking
 
 Standaard mee in `npm run test:e2e`:
 
-- **`mp1-dagstaat.spec.ts`** — MP-1: meetwaarde opslaan + na herladen behouden, en
+- **`st1-dagstaat.spec.ts`** — ST-1: meetwaarde opslaan + na herladen behouden, en
   het optimistische-concurrency-conflict (twee sessies, stale save → 409 + popup).
-- **`mp2-coordinator.spec.ts`** — MP-2: een via de Admin-API geprovisioned
+- **`st2-coordinator.spec.ts`** — ST-2: een via de Admin-API geprovisioned
   coördinator-account vult daggegevens in die na herladen bewaard blijven.
-- **`mp3-actie.spec.ts`** — MP-3: meting buiten de drempel roept een actie op die in
+- **`st3-actie.spec.ts`** — ST-3: meting buiten de drempel roept een actie op die in
   Taken wordt afgevinkt.
-- **`mp4-limieten.spec.ts`** — MP-4: limiet wijzigen (autosave), persistentie na
+- **`st4-limieten.spec.ts`** — ST-4: limiet wijzigen (autosave), persistentie na
   herladen, en "Standaardwaarden" herstellen (zelf-opruimend).
-- **`mp6-csv.spec.ts`** — MP-6: CSV-export en -import van dezelfde tabel (round-trip).
-- **`mp7-rbac.spec.ts`** — MP-7: zichtbare navigatie per rol matcht de API-guards
+- **`st6-csv.spec.ts`** — ST-6: CSV-export en -import van dezelfde tabel (round-trip).
+- **`st7-rbac.spec.ts`** — ST-7: zichtbare navigatie per rol matcht de API-guards
   (Administrator vs Waterbeheerder; verboden endpoint → 403).
 
 Achter een vlag (standaard overgeslagen; draaien in CI met een wegwerp-DB):
 
-- **`mp8-db-reset.spec.ts`** — MP-8: volledige DB-reset met dubbele bevestiging →
+- **`st8-db-reset.spec.ts`** — ST-8: volledige DB-reset met dubbele bevestiging →
   uitgelogd. **Destructief**; alleen met `E2E_DESTRUCTIVE=1`.
-- **`mp9-sessie-timeout.spec.ts`** — MP-9: sessie verloopt na inactiviteit. Traag
+- **`st9-sessie-timeout.spec.ts`** — ST-9: sessie verloopt na inactiviteit. Traag
   (~70 s); alleen met `E2E_SLOW=1`.
 
-**MP-5** (deploy-smoke op de gedeelde host) blijft handmatig.
+**ST-5** (deploy-smoke op de gedeelde host) blijft handmatig.
 
 ## CI
 
@@ -43,7 +43,7 @@ Vereist een **draaiende app** (de stack op `:8888`):
 docker compose up -d                      # app + DB
 npx playwright install chromium            # eenmalig: browser binary
 npm run test:e2e                           # alle e2e-tests
-npx playwright test mp7-rbac.spec.ts       # één bestand
+npx playwright test st7-rbac.spec.ts       # één bestand
 npx playwright show-report                 # het HTML-rapport van de laatste run
 ```
 

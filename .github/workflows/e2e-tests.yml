@@ -2,7 +2,7 @@ name: E2E tests (Playwright)
 
 # Start de volledige Docker-stack (Apache+PHP + MySQL) en draait de Playwright-
 # end-to-end-suite (e2e/) die de demonstratieprocedures uit docs/TPS.md automatiseert.
-# De DB is hier een wegwerp-exemplaar, dus ook de destructieve (MP-8) en trage (MP-9)
+# De DB is hier een wegwerp-exemplaar, dus ook de destructieve (ST-8) en trage (ST-9)
 # tests draaien mee (E2E_DESTRUCTIVE/E2E_SLOW).
 on:
     push:

@@ -2,14 +2,14 @@ import { test, expect } from '@playwright/test';
 import { login, provisionCoordinator, zetSeizoen, vandaagIso, USERS, COORD } from './helpers';
 
 /**
- * MP-2 — Coördinator (EPS W2). Een via de Admin-API aangemaakt coördinator-account
+ * ST-2 — Coördinator (EPS W2). Een via de Admin-API aangemaakt coördinator-account
  * vult daggegevens (luchttemperatuur + bezoekers) in; die blijven na herladen bewaard.
  *
  * De coördinator-rol heeft mag_historie=0 en mag dus alleen VANDAAG bewerken. Daarom
  * verbreden we het seizoen zodat "vandaag" binnen het seizoen valt, en bewerken we de
  * dag van vandaag (de standaard na inloggen). Het seizoen wordt achteraf hersteld.
  */
-test.describe('MP-2 — Coördinator', () => {
+test.describe('ST-2 — Coördinator', () => {
     test.beforeAll(async ({ browser }) => {
         await zetSeizoen(browser, '2026-01-01', '2099-12-31');
         const ctx = await browser.newContext();

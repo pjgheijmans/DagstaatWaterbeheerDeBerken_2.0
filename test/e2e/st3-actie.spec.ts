@@ -2,13 +2,13 @@ import { test, expect } from '@playwright/test';
 import { login, kiesDatum, USERS } from './helpers';
 
 /**
- * MP-3 — Actie afhandelen (EPS W3). Een volledige Diep-meting met flow ver onder de
+ * ST-3 — Actie afhandelen (EPS W3). Een volledige Diep-meting met flow ver onder de
  * actie-drempel roept een verplichte taak op; die wordt in Taken afgevinkt (resolve).
  * De actie wordt fire-and-forget aangemaakt → we pollen /api/acties tot hij bestaat.
  * Idempotent: als de actie al afgehandeld is (bv. een eerdere run op dezelfde dag),
  * slaan we het afvinken over en controleren we alleen de "Uitgevoerd"-eindtoestand.
  */
-test.describe('MP-3 — Actie afhandelen', () => {
+test.describe('ST-3 — Actie afhandelen', () => {
     test('meetwaarde buiten drempel roept een taak op die wordt afgevinkt', async ({ page }) => {
         const datum = '2026-07-19';
         await login(page, USERS.waterbeheer.user, USERS.waterbeheer.pass);
