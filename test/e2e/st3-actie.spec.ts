@@ -42,13 +42,21 @@ test.describe('ST-3 — Actie afhandelen', () => {
         await expect(verplicht).toBeVisible();
         const open = verplicht.locator('input[type="checkbox"]:not(:checked)').first();
         if (await open.count()) {
-            await Promise.all([
-                page.waitForResponse(
-                    (r) =>
-                        /\/api\/acties\/\d+\/resolve$/.test(r.url()) && r.request().method() === 'POST',
-                ),
-                open.check(),
-            ]);
+            await open.check();
+            // Bevestig de afhandeling op serverstatus i.p.v. het vluchtige resolve-
+            // response te vangen: dat racet met de her-render van de takenlijst
+            // (toggle() doet POST → _herlaadAlles), waardoor waitForResponse soms
+            // niets zag en afliep. Poll /api/acties tot er een opgeloste actie is.
+            await expect
+                .poll(
+                    async () => {
+                        const r = await page.request.get(`/api/acties?datum=${datum}`);
+                        const a = await r.json();
+                        return Array.isArray(a) ? a.filter((x) => x.opgelost).length : 0;
+                    },
+                    { timeout: 15_000 },
+                )
+                .toBeGreaterThan(0);
         }
 
         // Eindtoestand: de actie staat als uitgevoerd in de takenlijst.
