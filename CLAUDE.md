@@ -14,8 +14,8 @@ Living specification + architecture notes, kept in sync with the PHP backend:
 
 - **`docs/EPS.md`** — Element Performance Specification (the requirements: functional + non-functional, grouped per role; Appendix A is the per-field input-value catalogue).
 - **`docs/EDS.md`** — Element Design Specification (how the design meets the EPS: design decisions `DD-…`, interfaces, data model, deployment, test strategy, traceability).
-- **`docs/TPS.md`** — Test Plan & Specification (test cases `TC-…` per requirement, referencing the automated suites, plus the manual/Demonstration procedures `MP-…`). Doesn't duplicate the test code — CI is the live evidence.
-- **`docs/TAR.md`** — Test Analysis Report **template**: copy + fill per milestone (release/hand-over) to record a dated snapshot of TPS execution (suite counts + CI run, `MP-…` outcomes, anomalies, sign-off). Not a living doc — CI is the ongoing record.
+- **`docs/TPS.md`** — Test Plan & Specification (test cases `TC-…` per requirement, referencing the automated suites, plus the manual/Demonstration procedures `ST-…`). Doesn't duplicate the test code — CI is the live evidence.
+- **`docs/TAR.md`** — Test Analysis Report **template**: copy + fill per milestone (release/hand-over) to record a dated snapshot of TPS execution (suite counts + CI run, `ST-…` outcomes, anomalies, sign-off). Not a living doc — CI is the ongoing record.
 - **`docs/architecture.md`** + **`docs/architecture/{backend,frontend,flows,database,testing}.md`** — architecture overview with Mermaid diagrams (request lifecycle, layering, ER diagram, sequence flows).
 
 Update these when you change behaviour, the HTTP API, the schema or the stack (bump the version + revision-history row in EPS/EDS). The Mermaid blocks render on GitHub — keep them valid; in prose, avoid a mid-sentence `+`/`-` that can wrap to a line start (Prettier turns it into a list bullet).
@@ -136,7 +136,22 @@ python deploy/restore.py [zip]        # restore a backup (DESTRUCTIVE); newest i
 
 ## Testing
 
-Two independent suites:
+Four suites, in two tiers. **After every code change run the fast tier; the slow
+browser E2E runs on request.** One orchestrator, `test/qualify.py`, runs them; it writes
+a TAR **only** with `--tar`. Every test is specified in `docs/TPS.md` §4, and `qualify`
+fails if a test file is missing there.
+
+- **Fast (every change):** backend unit + backend integration + frontend (jsdom) +
+  ESLint. → `python test/qualify.py --fast` (or `npm run qualify:fast`).
+- **Full (on request):** the fast tier **plus** the Playwright E2E suite (incl. the slow
+  ST-9; add `--destructive` for ST-8). → `python test/qualify.py` (or `npm run qualify`).
+  **No TAR** unless you ask for one.
+- **Full + TAR (on request):** add `--tar` to also write `docs/tar/TAR-<datum>.md`
+  (gitignored; force-add a milestone one to keep it). → `python test/qualify.py --tar`
+  (or `npm run qualify:tar`).
+
+`qualify` starts the Docker stack if needed. You can still run each suite directly
+(below). **Do not run the E2E suite on every edit** — it's slow and needs the running app.
 
 ### Backend — PHPUnit 9.6 (`backend/`)
 
@@ -160,18 +175,33 @@ test/
 
 **Pattern for new controller tests**: mock the repository/service interface, inject it into the controller, dispatch a request through the Slim app (via `AppTestCase`), and assert on status + JSON body. No database needed.
 
-### Frontend — Jest + jsdom (repo root, Node)
+### Frontend — Jest + jsdom (`test/unit/frontend/`, Node)
 
-The frontend tests live at the repo root and run under Node (the only remaining use of the Node tooling). They exercise `frontend/js/*.js` via jsdom.
+The frontend tests run under Node and exercise `frontend/js/*.js` via jsdom.
 
 ```
-npm test               # frontend jsdom tests — 102 tests
+npm test               # frontend jsdom tests
 npm run test:coverage  # with coverage (frontend/js only)
 ```
 
+### End-to-end — Playwright (`test/e2e/`, Node)
+
+Headless browser tests that automate the TPS demonstration procedures (`ST-…`), run
+unattended (no Claude/MCP). They need the **running app** (`docker compose up -d`, on
+`:8888`). See `test/e2e/README.md`.
+
+```
+npm run test:e2e       # all E2E (ST-1/2/3/4/6/7); ST-8/9 behind E2E_DESTRUCTIVE/E2E_SLOW
+```
+
+`test/e2e/*.spec.ts` are Playwright, not Jest — `jest.config.js` ignores `test/e2e/`
+(Jest only picks up `*.test.ts`). E2E tests write real data to the dev/CI DB; never run
+them against production.
+
 ### CI
 
-Two GitHub Actions workflows run on every push/PR (paths-filtered):
+Three GitHub Actions workflows run on push/PR (paths-filtered):
 
-- **`.github/workflows/php-tests.yml`** — both PHP suites on PHP 8.0 (unit job: no DB; integration job: MySQL 8 service). The badge is in `backend/README.md`.
+- **`.github/workflows/php-tests.yml`** — both PHP suites on PHP 8.0 (unit: no DB; integration: MySQL 8 service). The badge is in `backend/README.md`.
 - **`.github/workflows/frontend-tests.yml`** — frontend under Node: `npm test` (Jest + jsdom) + `npm run lint` (ESLint).
+- **`.github/workflows/e2e-tests.yml`** — boots the Docker stack and runs `npm run test:e2e` with `E2E_DESTRUCTIVE=1` + `E2E_SLOW=1` (throwaway DB); uploads the Playwright report.

@@ -6,6 +6,10 @@
         "test": "jest",
         "test:unit": "jest test/unit",
         "test:coverage": "jest --coverage",
+        "test:e2e": "playwright test",
+        "qualify": "python test/qualify.py",
+        "qualify:fast": "python test/qualify.py --fast",
+        "qualify:tar": "python test/qualify.py --tar",
         "lint": "eslint frontend test",
         "lint:fix": "eslint frontend test --fix",
         "format": "prettier --write .",
@@ -19,6 +23,7 @@
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
+        "@playwright/test": "^1.49.1",
         "@types/express": "^5.0.6",
         "@types/express-session": "^1.19.0",
         "@types/jest": "^30.0.0",

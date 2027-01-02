@@ -3,7 +3,8 @@ module.exports = {
     preset: 'ts-jest',
     testEnvironment: 'node',
     roots: ['<rootDir>/test'],
-    testPathIgnorePatterns: ['/node_modules/'],
+    // test/e2e bevat Playwright-specs (@playwright/test); die draaien NIET onder Jest.
+    testPathIgnorePatterns: ['/node_modules/', '<rootDir>/test/e2e/'],
     transform: {
         '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.test.json' }],
     },
