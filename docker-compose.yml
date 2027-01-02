@@ -14,7 +14,12 @@ services:
             - '3306:3306'
         volumes:
             - db_data:/var/lib/mysql
-            - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+            # NB: init.sql NIET via /docker-entrypoint-initdb.d/ mounten. MySQL's
+            # entrypoint draait zo'n script met de kale mysql-client, en die breekt
+            # af op de per-kolom `ALTER TABLE … ADD COLUMN` (geen IF NOT EXISTS op
+            # MySQL 8) → "Duplicate column" → container unhealthy. Het schema wordt
+            # door de web-container gezet via `php bin/init-db.php` (idempotent,
+            # per-statement try/catch). Zie de gotcha in CLAUDE.md.
         healthcheck:
             test:
                 [
