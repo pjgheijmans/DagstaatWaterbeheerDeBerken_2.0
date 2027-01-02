@@ -17,18 +17,18 @@ test.describe('ST-8 — Volledige database-reset', () => {
         await page.locator('#btn-rol-database').click();
         await page.getByRole('button', { name: 'Maak nieuwe database aan' }).click();
 
-        // Twee bevestigingsmodals, daarna een "u wordt uitgelogd"-melding. Een
-        // bevestigde modal blijft ~200 ms in de DOM (uit-animatie, zie ui.js) terwijl
-        // de volgende al is toegevoegd; dan bestaan er kort twee .modal-bevestig-
-        // knoppen. Scope daarom op de nieuwste overlay (.last()), anders matcht de
-        // selector er twee (strict-mode-fout).
-        for (let i = 0; i < 3; i++) {
-            const knop = page.locator('.modal-overlay').last().locator('.modal-bevestig');
-            await expect(knop).toBeVisible({ timeout: 20_000 });
-            await knop.click();
-        }
+        // Twee bevestigingsmodals, daarna een "u wordt uitgelogd"-melding. Klik elke
+        // modal op zijn UNIEKE knoptekst i.p.v. op de gedeelde klasse .modal-bevestig:
+        // een bevestigde modal blijft ~200 ms in de DOM (uit-animatie, zie ui.js) met
+        // opacity 0 — wat Playwright nog steeds als "zichtbaar" telt — dus een generieke
+        // selector (ook .last()) kan de wegvagende vorige modal pakken. De knopteksten
+        // zijn per modal verschillend, dus getByRole matcht telkens precies één knop.
+        await page.getByRole('button', { name: 'Doorgaan', exact: true }).click();
+        await page.getByRole('button', { name: 'Definitief aanmaken', exact: true }).click();
+        await page.getByRole('button', { name: 'OK', exact: true }).click();
 
-        // Na de reset herlaadt de app en staat de gebruiker op het loginscherm.
+        // Na de reset is de sessie server-side vernietigd; de app herlaadt en
+        // /api/ingelogd geeft false, dus de gebruiker staat op het loginscherm.
         await expect(page.locator('#scherm-login')).toBeVisible({ timeout: 30_000 });
     });
 });
